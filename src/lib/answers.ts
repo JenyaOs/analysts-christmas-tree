@@ -212,6 +212,24 @@ export function summarizeAnswers(fields: GameField[], answers: Answers, limited 
   return items;
 }
 
+function hasValue(value: AnswerValue): boolean {
+  if (value === undefined || value === null) return false;
+  if (Array.isArray(value)) {
+    if (value.length === 0) return false;
+    return value.some((entry) =>
+      typeof entry === "object" && entry !== null
+        ? Object.values(entry as Record<string, string>).some((item) => String(item ?? "").trim() !== "")
+        : String(entry ?? "").trim() !== "",
+    );
+  }
+  return String(value).trim() !== "";
+}
+
+/** Сколько заполненных полей ответа скрыто от других участников. */
+export function countHiddenFields(fields: GameField[], answers: Answers): number {
+  return fields.filter((field) => !field.publish && isFieldVisible(field, answers) && hasValue(answers[field.key])).length;
+}
+
 export function emptyAnswers(fields: GameField[]): Answers {
   const answers: Answers = {};
   for (const field of fields) {

@@ -19,6 +19,7 @@ export type Ornament = {
   taskTitle: string;
   taskSlug: string;
   items: SummaryItem[];
+  hiddenCount?: number;
 };
 
 const CX = 100;
@@ -601,6 +602,12 @@ export function TreeScene({
             </div>
             <div className="mt-4">
               <SummaryList items={selected.items} />
+              {(selected.hiddenCount ?? 0) > 0 ? (
+                <p className="mt-2.5 rounded-lg border border-cream-100/10 bg-cream-100/3 px-2 py-1 text-[10px] text-cream-100/40">
+                  🔒 Ещё {selected.hiddenCount} {selected.hiddenCount === 1 ? "поле скрыто" : "полей скрыто"} — служебные
+                  ответы не публикуются
+                </p>
+              ) : null}
             </div>
             <div className="mt-3 flex items-center justify-between gap-2 text-[10px] text-cream-100/40">
               <span className="hidden sm:inline">

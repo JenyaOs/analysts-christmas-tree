@@ -33,6 +33,7 @@ export default async function HomePage() {
     taskTitle: participant ? answer.taskTitle : "",
     taskSlug: answer.taskSlug,
     items: participant ? answer.items : [],
+    hiddenCount: answer.hiddenCount,
   }));
 
   const nextTask = tasks.find((task) => getTaskPhase(task) === "upcoming");

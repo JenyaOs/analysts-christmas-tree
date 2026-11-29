@@ -98,8 +98,13 @@ export default async function AdminPage() {
                   <td className="px-3 py-3 font-bold text-gold-300">{task.number}</td>
                   <td className="max-w-[260px] px-3 py-3">
                     <p className="font-semibold text-cream-100">{task.title}</p>
-                    <p className="mt-0.5 text-[10px] text-cream-100/40">
+                    <p className="mt-0.5 flex flex-wrap items-center gap-1 text-[10px] text-cream-100/40">
                       {task.weekTitle} · {task.fields.length} полей · {task.points} б.
+                      {task.fields.some((field) => !field.publish) ? (
+                        <span className="rounded-full border border-gold-300/40 px-1.5 py-0.5 text-[9px] text-gold-300">
+                          🔒 {task.fields.filter((field) => !field.publish).length} скрыто
+                        </span>
+                      ) : null}
                     </p>
                   </td>
                   <td className="px-3 py-3 text-[11px] text-cream-100/60">

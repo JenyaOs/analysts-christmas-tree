@@ -205,7 +205,7 @@ function FieldInputs({ field, fields }: { field?: GameField; fields: GameField[]
             defaultChecked={field?.publish ?? true}
             className="h-3.5 w-3.5 accent-[#a8e063]"
           />
-          Публиковать в ответе
+          Показывать другим участникам
         </label>
       </div>
     </div>
@@ -341,7 +341,8 @@ export default async function AdminTaskPage({ params }: { params: Promise<{ id: 
               <span className="font-semibold">{field.label}</span>
               <span className="chip chip-muted !text-[9px]">{TYPE_LABELS[field.type]}</span>
               {field.required ? <span className="chip !text-[9px]">обязательное</span> : null}
-              {field.condition ? <span className="chip chip-gold !text-[9px]">условие</span> : null}
+              {!field.publish ? <span className="chip chip-gold !text-[9px]">🔒 скрыто</span> : null}
+              {field.condition ? <span className="chip !text-[9px]">условие</span> : null}
               <span className="text-[10px] text-cream-100/35">{field.key}</span>
             </summary>
             <div className="mt-3 space-y-2">
@@ -401,7 +402,7 @@ export default async function AdminTaskPage({ params }: { params: Promise<{ id: 
         <ul className="mt-1.5 space-y-1">
           <li>· Для заданий №3 и №9 оценка формата показывается, если ответ на вопрос об участии не равен «Не участвовал(а)».</li>
           <li>· Для задания №8 используйте поле «Повторяющиеся карточки» с min=max=3 и полями карточки «Тип идеи|radio|required|…».</li>
-          <li>· Снятая галочка «Публиковать в ответе» скрывает значение поля из публичной ленты (например, для служебных вопросов).</li>
+          <li>· Снятая галочка «Показывать другим участникам» скрывает ответ на поле от ёлки, ленты и профилей — организаторы его по-прежнему видят.</li>
           <li>· Изменение ключа поля разрывает связь с уже отправленными ответами — меняйте его только при необходимости.</li>
         </ul>
       </section>

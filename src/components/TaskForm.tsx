@@ -9,6 +9,7 @@ import {
   isFieldVisible,
   summarizeAnswers,
   validateAnswers,
+  validateField,
   type GameField,
   type GameTask,
   type TaskPhase,
@@ -27,24 +28,36 @@ type Props = {
   isOrganizer: boolean;
 };
 
-type Step = "edit" | "preview" | "done";
+type Screen = "edit" | "preview" | "done";
+type ViewMode = "steps" | "all";
 
 const STATUS_TEXT: Record<string, string> = {
-  pending: "Ответ отправлен и ждёт модерации. Пока игрушка не на ёлке — но она уже в пути!",
-  approved: "Ответ опубликован на общей ёлке. Спасибо за вклад!",
-  rejected: "Ответ не опубликован модератором. Можно исправить и отправить снова.",
+  pending: "Ответ ждёт модерации — игрушка уже в пути!",
+  approved: "Ответ опубликован на ёлке. Спасибо за вклад!",
+  rejected: "Модератор не опубликовал ответ. Можно исправить и отправить снова.",
 };
+
+const VIEW_KEY = "elka_form_view";
 
 function requiredIcon(required: boolean) {
   return required ? <span className="text-berry-400">*</span> : <span className="text-[10px] text-cream-100/35">необязательно</span>;
 }
 
+function isAnswered(field: GameField, value: Answers[string]): boolean {
+  return !validateField(field, value ?? null);
+}
+
 export function TaskForm({ task, initialAnswers, existingStatus, participantAlias, isOpen, phase, isOrganizer }: Props) {
   const [answers, setAnswers] = useState<Answers>(() => initialAnswers ?? emptyAnswers(task.fields));
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [step, setStep] = useState<Step>("edit");
+  const [screen, setScreen] = useState<Screen>("edit");
+  const [mode, setMode] = useState<ViewMode>(() => {
+    if (typeof window === "undefined") return "steps";
+    return window.localStorage.getItem(VIEW_KEY) === "all" ? "all" : "steps";
+  });
+  const [stepIndex, setStepIndex] = useState(0);
   const [serverMessage, setServerMessage] = useState<string | null>(null);
-  const [showPreviewFields, setShowPreviewFields] = useState(false);
+  const [showLockedPreview, setShowLockedPreview] = useState(false);
   const [isPending, startTransition] = useTransition();
   const router = useRouter();
 
@@ -54,11 +67,21 @@ export function TaskForm({ task, initialAnswers, existingStatus, participantAlia
   );
 
   const requiredFields = visibleFields.filter((field) => field.required);
-  const filledRequired = requiredFields.filter((field) => {
-    const error = validateAnswers([field], answers)[field.key];
-    return !error;
-  }).length;
-  const progress = requiredFields.length === 0 ? 100 : Math.round((filledRequired / requiredFields.length) * 100);
+  const doneRequired = requiredFields.filter((field) => isAnswered(field, answers[field.key])).length;
+  const progress = requiredFields.length === 0 ? 100 : Math.round((doneRequired / requiredFields.length) * 100);
+  const safeIndex = Math.min(stepIndex, Math.max(0, visibleFields.length - 1));
+  const currentField = visibleFields[safeIndex];
+  const isLastStep = safeIndex >= visibleFields.length - 1;
+  const minutes = Math.max(1, Math.round(visibleFields.length * 0.6));
+
+  function changeMode(next: ViewMode) {
+    setMode(next);
+    try {
+      window.localStorage.setItem(VIEW_KEY, next);
+    } catch {
+      // приватный режим — просто переключаемся без сохранения
+    }
+  }
 
   function setAnswer(key: string, value: Answers[string]) {
     setAnswers((prev) => ({ ...prev, [key]: value }));
@@ -82,21 +105,46 @@ export function TaskForm({ task, initialAnswers, existingStatus, participantAlia
     setAnswer(key, cards);
   }
 
-  function updateCardKind(key: string, index: number, kind: string) {
-    // удобный автоподбор типа идеи для свободных карточек
-    setCardValue(key, index, "kind", kind);
+  function goToStep(index: number) {
+    setStepIndex(Math.max(0, Math.min(visibleFields.length - 1, index)));
+    setServerMessage(null);
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: Math.min(320, window.scrollY), behavior: "smooth" });
+    }
+  }
+
+  function handleNext() {
+    if (!currentField) {
+      handlePreview();
+      return;
+    }
+    const error = validateField(currentField, answers[currentField.key] ?? null);
+    if (error) {
+      setErrors((prev) => ({ ...prev, [currentField.key]: error }));
+      return;
+    }
+    setErrors((prev) => {
+      const next = { ...prev };
+      delete next[currentField.key];
+      return next;
+    });
+    if (isLastStep) handlePreview();
+    else goToStep(safeIndex + 1);
   }
 
   function handlePreview() {
     const validation = validateAnswers(task.fields, answers);
     setErrors(validation);
     if (Object.keys(validation).length > 0) {
-      setServerMessage("Проверь поля, отмеченные красным, и попробуй снова.");
+      const firstKey = Object.keys(validation)[0];
+      const firstIndex = visibleFields.findIndex((field) => field.key === firstKey);
+      if (firstIndex >= 0) setStepIndex(firstIndex);
+      setServerMessage("Осталось заполнить обязательные поля — они отмечены красным.");
       return;
     }
     setServerMessage(null);
-    setStep("preview");
-    window.scrollTo({ top: 180, behavior: "smooth" });
+    setScreen("preview");
+    window.scrollTo({ top: 160, behavior: "smooth" });
   }
 
   function handleSubmit() {
@@ -108,14 +156,36 @@ export function TaskForm({ task, initialAnswers, existingStatus, participantAlia
       if (!result.ok) {
         setErrors(result.errors ?? {});
         setServerMessage(result.message ?? "Не удалось отправить ответ");
-        setStep("edit");
+        setScreen("edit");
         return;
       }
       setServerMessage(result.message ?? null);
-      setStep("done");
+      setScreen("done");
       router.refresh();
       window.scrollTo({ top: 120, behavior: "smooth" });
     });
+  }
+
+  function renderField(field: GameField, disabled = false) {
+    return (
+      <FieldControl
+        field={field}
+        value={answers[field.key]}
+        error={disabled ? undefined : errors[field.key]}
+        onChange={(value) => setAnswer(field.key, value)}
+        onToggle={(option) => toggleList(field.key, option)}
+        onCardChange={(cardIndex, cardKey, value) => setCardValue(field.key, cardIndex, cardKey, value)}
+        onCardKind={(cardIndex, kind) => setCardValue(field.key, cardIndex, "kind", kind)}
+        onAddCard={() => {
+          const cards = Array.isArray(answers[field.key]) ? (answers[field.key] as CardValue[]) : [];
+          if (cards.length < field.maxCards) setAnswer(field.key, [...cards, {}]);
+        }}
+        onRemoveCard={(cardIndex) => {
+          const cards = Array.isArray(answers[field.key]) ? (answers[field.key] as CardValue[]) : [];
+          if (cards.length > field.minCards) setAnswer(field.key, cards.filter((_, i) => i !== cardIndex));
+        }}
+      />
+    );
   }
 
   function fieldList(disabled: boolean) {
@@ -132,28 +202,13 @@ export function TaskForm({ task, initialAnswers, existingStatus, participantAlia
             </div>
           ) : null}
           <fieldset disabled={disabled} className={disabled ? "pointer-events-none select-none opacity-70" : undefined}>
-            <FieldControl
-              field={field}
-              value={answers[field.key]}
-              error={disabled ? undefined : errors[field.key]}
-              onChange={(value) => setAnswer(field.key, value)}
-              onToggle={(option) => toggleList(field.key, option)}
-              onCardChange={(cardIndex, cardKey, value) => setCardValue(field.key, cardIndex, cardKey, value)}
-              onCardKind={(cardIndex, kind) => updateCardKind(field.key, cardIndex, kind)}
-              onAddCard={() => {
-                const cards = Array.isArray(answers[field.key]) ? (answers[field.key] as CardValue[]) : [];
-                if (cards.length < field.maxCards) setAnswer(field.key, [...cards, {}]);
-              }}
-              onRemoveCard={(cardIndex) => {
-                const cards = Array.isArray(answers[field.key]) ? (answers[field.key] as CardValue[]) : [];
-                if (cards.length > field.minCards) setAnswer(field.key, cards.filter((_, i) => i !== cardIndex));
-              }}
-            />
+            {renderField(field, disabled)}
           </fieldset>
         </div>
       );
     });
   }
+
 
   if (!isOpen) {
     const upcoming = phase === "upcoming";
@@ -172,16 +227,14 @@ export function TaskForm({ task, initialAnswers, existingStatus, participantAlia
           </h3>
           <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-cream-100/60">
             {upcoming
-              ? "Задания открываются строго по расписанию: по понедельникам, средам и пятницам. До даты открытия форма заблокирована."
-              : "Но игрушки с этого задания уже висят на нашей ёлке — загляни в ленту ответов и поставь лайки понравившимся."}
+              ? "Задания открываются по расписанию: по понедельникам, средам и пятницам."
+              : "Игрушки с этого задания уже на ёлке — загляни в ответы и поставь лайки понравившимся."}
           </p>
 
           {upcoming ? (
-            <div className="mt-4 flex flex-col items-center gap-2">
-              <p className="text-[11px] text-cream-100/45">
-                Откроется {formatDate(task.publishAt)} · приём ответов до {formatDeadline(task.closesAt)}
-              </p>
-            </div>
+            <p className="mt-3 text-[11px] text-cream-100/45">
+              Откроется {formatDate(task.publishAt)} · приём ответов до {formatDeadline(task.closesAt)}
+            </p>
           ) : null}
 
           <div className="mt-4 flex flex-wrap justify-center gap-2">
@@ -195,19 +248,19 @@ export function TaskForm({ task, initialAnswers, existingStatus, participantAlia
               <button
                 type="button"
                 className="btn-ghost"
-                onClick={() => setShowPreviewFields((value) => !value)}
-                aria-expanded={showPreviewFields}
+                onClick={() => setShowLockedPreview((value) => !value)}
+                aria-expanded={showLockedPreview}
               >
-                {showPreviewFields ? "Скрыть пример формы" : "Как выглядит форма"}
+                {showLockedPreview ? "Скрыть пример формы" : "Как выглядит форма"}
               </button>
             ) : null}
           </div>
         </div>
 
-        {upcoming && showPreviewFields ? (
+        {upcoming && showLockedPreview ? (
           <div className="mt-5 rounded-2xl border border-dashed border-cream-100/20 bg-pine-950/40 p-4">
             <p className="mb-3 rounded-lg border border-gold-300/25 bg-gold-300/10 px-2.5 py-1.5 text-[10px] leading-relaxed text-gold-300">
-              Предпросмотр без возможности отправки. Заполнить и отправить ответ можно с {formatDate(task.publishAt)}
+              Предпросмотр без отправки. Ответить можно с {formatDate(task.publishAt)}.
             </p>
             <div className="space-y-5">{fieldList(true)}</div>
           </div>
@@ -224,8 +277,7 @@ export function TaskForm({ task, initialAnswers, existingStatus, participantAlia
         </p>
         <h3 className="mt-2 text-lg font-semibold text-cream-100">Чтобы отправить ответ, нужен игровой профиль</h3>
         <p className="mx-auto mt-2 max-w-md text-sm text-cream-100/65">
-          Твой настоящий имя и почта останутся в приватном профиле организаторов. В игре ты выступаешь под весёлым
-          псевдонимом — его мы придумаем автоматически.
+          Настоящие имя и почта останутся в приватном профиле организаторов. В игре ты выступаешь под псевдонимом.
         </p>
         <Link href="/me" className="btn-primary mt-4">
           Присоединиться к игре
@@ -234,7 +286,7 @@ export function TaskForm({ task, initialAnswers, existingStatus, participantAlia
     );
   }
 
-  if (step === "done") {
+  if (screen === "done") {
     return (
       <div className="surface animate-pop relative overflow-hidden p-5 text-center sm:p-7">
         <div className="absolute inset-x-0 top-0 h-24 bg-[radial-gradient(circle_at_50%_0%,rgba(168,224,99,0.35),transparent_70%)]" />
@@ -252,17 +304,17 @@ export function TaskForm({ task, initialAnswers, existingStatus, participantAlia
           </p>
           <p className="mx-auto mt-3 max-w-md rounded-xl border border-gold-300/25 bg-gold-300/10 px-3 py-2 text-xs text-gold-300">
             {task.moderationEnabled
-              ? "Ответ появится на ёлке после проверки модератором. Обычно это занимает не больше дня."
+              ? "Ответ появится на ёлке после проверки модератором."
               : "Ответ сразу опубликован на ёлке под псевдонимом."}
           </p>
           <div className="mt-5 flex flex-wrap justify-center gap-2">
-            <Link href="/tree" className="btn-primary">
+            <Link href="/" className="btn-primary">
               Посмотреть ёлку
             </Link>
             <Link href="/tasks" className="btn-ghost">
               К другим заданиям
             </Link>
-            <button type="button" className="btn-ghost" onClick={() => setStep("edit")}>
+            <button type="button" className="btn-ghost" onClick={() => setScreen("edit")}>
               Изменить ответ
             </button>
           </div>
@@ -271,7 +323,7 @@ export function TaskForm({ task, initialAnswers, existingStatus, participantAlia
     );
   }
 
-  if (step === "preview") {
+  if (screen === "preview") {
     return (
       <div className="surface p-4 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -284,8 +336,7 @@ export function TaskForm({ task, initialAnswers, existingStatus, participantAlia
           </span>
         </div>
         <p className="mt-3 rounded-xl border border-cream-100/12 bg-cream-100/5 p-3 text-[11px] leading-relaxed text-cream-100/60">
-          Публикуются только ответы под игровым псевдонимом. Проверь, что в тексте нет имён коллег, контактов и других
-          персональных данных.
+          🔒 Публикуется под псевдонимом. Проверь, что в тексте нет имён коллег, контактов и других персональных данных.
         </p>
         <div className="mt-4 max-h-[50vh] overflow-y-auto rounded-xl border border-cream-100/10 bg-pine-950/40 p-3 sm:p-4">
           <SummaryList
@@ -301,7 +352,7 @@ export function TaskForm({ task, initialAnswers, existingStatus, participantAlia
           <button type="button" className="btn-primary w-full sm:w-auto" onClick={handleSubmit} disabled={isPending}>
             {isPending ? "Отправляем…" : existingStatus ? "Обновить ответ" : "Отправить ответ"}
           </button>
-          <button type="button" className="btn-ghost" onClick={() => setStep("edit")} disabled={isPending}>
+          <button type="button" className="btn-ghost" onClick={() => setScreen("edit")} disabled={isPending}>
             Вернуться к форме
           </button>
         </div>
@@ -309,62 +360,180 @@ export function TaskForm({ task, initialAnswers, existingStatus, participantAlia
     );
   }
 
+  const groups = Array.from(
+    new Map(visibleFields.map((field) => [field.groupLabel ?? "", field.groupLabel ?? ""])).values(),
+  );
+
   return (
-    <div className="surface p-4 sm:p-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+    <div className="surface overflow-hidden">
+      {/* Компактная шапка формы */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-cream-100/10 px-4 py-3">
         <div>
-          <p className="chip">Форма задания №{task.number}</p>
-          <h3 className="mt-2 text-lg font-semibold text-cream-100">Заполни форму и проверь ответ</h3>
+          <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-lime-300/70">Задание №{task.number}</p>
+          <p className="text-sm font-semibold text-cream-100">
+            {existingStatus ? "Обнови свой ответ" : "Ответь на вопросы"}
+            <span className="ml-2 text-[11px] font-normal text-cream-100/40">
+              {visibleFields.length} вопр. · ~{minutes} мин
+            </span>
+          </p>
         </div>
-        <div className="min-w-[9rem]">
-          <div className="flex items-center justify-between text-[10px] text-cream-100/50">
-            <span>Заполнено</span>
+        <div className="flex items-center gap-1 rounded-full border border-cream-100/10 bg-pine-950/50 p-0.5 text-[10px]">
+          {[
+            { key: "steps" as ViewMode, label: "Пошагово" },
+            { key: "all" as ViewMode, label: "Всё сразу" },
+          ].map((option) => (
+            <button
+              key={option.key}
+              type="button"
+              onClick={() => changeMode(option.key)}
+              aria-pressed={mode === option.key}
+              className={`rounded-full px-2.5 py-1 font-semibold transition ${
+                mode === option.key ? "bg-lime-400/15 text-lime-300" : "text-cream-100/50 hover:text-cream-100"
+              }`}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {existingStatus && STATUS_TEXT[existingStatus] ? (
+        <p className="border-b border-cream-100/10 bg-cream-100/3 px-4 py-2 text-[11px] text-cream-100/55">
+          <span
+            className={
+              existingStatus === "approved" ? "text-lime-300" : existingStatus === "pending" ? "text-gold-300" : "text-berry-400"
+            }
+          >
+            ●
+          </span>{" "}
+          {STATUS_TEXT[existingStatus]}
+        </p>
+      ) : null}
+
+      {mode === "steps" && currentField ? (
+        <div className="px-4 py-4 sm:px-5 sm:py-5">
+          {/* Прогресс */}
+          <div className="flex items-center gap-2">
+            <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-cream-100/10">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-lime-400 to-gold-300 transition-all duration-300"
+                style={{ width: `${Math.max(4, progress)}%` }}
+              />
+            </div>
+            <span className="shrink-0 text-[10px] font-semibold text-cream-100/45">
+              {safeIndex + 1} / {visibleFields.length}
+            </span>
+          </div>
+
+          {/* Точки-шаги */}
+          <div className="mt-2.5 flex flex-wrap items-center gap-1">
+            {visibleFields.map((field, index) => {
+              const done = isAnswered(field, answers[field.key]);
+              const active = index === safeIndex;
+              return (
+                <button
+                  key={field.key}
+                  type="button"
+                  onClick={() => goToStep(index)}
+                  aria-label={`Вопрос ${index + 1}: ${field.label}`}
+                  aria-current={active}
+                  title={field.label}
+                  className={`h-1.5 rounded-full transition-all ${
+                    active
+                      ? "w-6 bg-lime-400"
+                      : done
+                        ? "w-1.5 bg-lime-400/50 hover:bg-lime-400"
+                        : "w-1.5 bg-cream-100/20 hover:bg-cream-100/40"
+                  }`}
+                />
+              );
+            })}
+          </div>
+
+          {currentField.groupLabel ? (
+            <p className="mt-4 text-[10px] font-bold uppercase tracking-[0.14em] text-gold-300">
+              {currentField.groupLabel}
+            </p>
+          ) : null}
+
+          <div className="mt-2">
+            <h3 className="text-[17px] font-semibold leading-snug text-cream-100">
+              {currentField.label} {currentField.required ? <span className="text-berry-400">*</span> : null}
+            </h3>
+            {currentField.helpText ? (
+              <p className="mt-1 text-[11px] leading-relaxed text-cream-100/45">{currentField.helpText}</p>
+            ) : null}
+          </div>
+
+          <div className="mt-3">{renderField(currentField)}</div>
+
+          {serverMessage ? (
+            <p className="mt-3 rounded-xl border border-berry-400/30 bg-berry-400/10 px-3 py-2 text-[11px] text-berry-400">
+              {serverMessage}
+            </p>
+          ) : null}
+
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              className="btn-ghost !px-3 !py-2 !text-xs"
+              onClick={() => goToStep(safeIndex - 1)}
+              disabled={safeIndex === 0}
+            >
+              ← Назад
+            </button>
+            {!currentField.required && !isLastStep ? (
+              <button
+                type="button"
+                className="text-[11px] text-cream-100/45 underline-offset-2 hover:text-lime-300 hover:underline"
+                onClick={() => goToStep(safeIndex + 1)}
+              >
+                Пропустить
+              </button>
+            ) : null}
+            <button type="button" className="btn-primary ml-auto !px-4 !py-2 !text-xs" onClick={handleNext}>
+              {isLastStep ? "Проверить ответ" : "Далее →"}
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="px-4 py-4 sm:px-5 sm:py-5">
+          <div className="flex items-center justify-between text-[10px] text-cream-100/45">
+            <span>
+              Заполнено обязательных: {doneRequired} из {requiredFields.length}
+            </span>
             <span>{progress}%</span>
           </div>
           <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-cream-100/10">
             <div
               className="h-full rounded-full bg-gradient-to-r from-lime-400 to-gold-300 transition-all"
-              style={{ width: `${progress}%` }}
+              style={{ width: `${Math.max(4, progress)}%` }}
             />
           </div>
+
+          <div className="mt-4 space-y-4 sm:space-y-5">{fieldList(false)}</div>
+
+          {serverMessage ? (
+            <p className="mt-3 rounded-xl border border-berry-400/30 bg-berry-400/10 px-3 py-2 text-[11px] text-berry-400">
+              {serverMessage}
+            </p>
+          ) : null}
+
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <button type="button" className="btn-primary w-full sm:w-auto" onClick={handlePreview}>
+              Проверить ответ
+            </button>
+            <span className="text-[10px] text-cream-100/40">
+              {isOrganizer ? "Ответы публикуются анонимно." : "Перед отправкой всё можно проверить."}
+            </span>
+          </div>
         </div>
-      </div>
+      )}
 
-      {existingStatus && STATUS_TEXT[existingStatus] ? (
-        <p
-          className={`mt-3 rounded-xl border px-3 py-2 text-[11px] leading-relaxed ${
-            existingStatus === "approved"
-              ? "border-lime-300/30 bg-lime-300/10 text-lime-300"
-              : existingStatus === "pending"
-                ? "border-gold-300/30 bg-gold-300/10 text-gold-300"
-                : "border-berry-400/30 bg-berry-400/10 text-berry-400"
-          }`}
-        >
-          {STATUS_TEXT[existingStatus]} Отправляя форму повторно, ты обновишь ответ — он снова уйдёт на модерацию.
-        </p>
-      ) : null}
-
-      <p className="mt-3 rounded-xl border border-cream-100/12 bg-cream-100/5 p-3 text-[11px] leading-relaxed text-cream-100/60">
-        🔒 Не указывай реальные имена, телефоны, почту и другие персональные данные в ответах: они публикуются анонимно
-        под псевдонимом. Приватные данные профиля хранятся отдельно и доступны только организаторам.
-      </p>
-
-      <fieldset className="mt-4 space-y-4 sm:mt-5 sm:space-y-5" disabled={false}>
-        {fieldList(false)}
-      </fieldset>
-
-      {serverMessage ? (
-        <p className="mt-4 rounded-xl border border-berry-400/30 bg-berry-400/10 px-3 py-2 text-xs text-berry-400">
-          {serverMessage}
-        </p>
-      ) : null}
-
-      <div className="mt-5 flex flex-wrap items-center gap-2 sm:mt-6">
-        <button type="button" className="btn-primary w-full sm:w-auto" onClick={handlePreview}>
-          Проверить ответ
-        </button>
-        <span className="text-[11px] text-cream-100/45">
-          {isOrganizer ? "Ты организатор: ответы всё равно публикуются анонимно." : "Перед отправкой можно всё проверить."}
+      <div className="flex flex-wrap items-center justify-between gap-1 border-t border-cream-100/10 bg-pine-950/30 px-4 py-2 text-[10px] text-cream-100/35">
+        <span>🔒 Без имён и контактов — ответы анонимны</span>
+        <span className="hidden sm:inline">
+          {groups.length > 1 ? `Блоки: ${groups.filter(Boolean).join(" · ")}` : `Игрушка «${task.title.slice(0, 22)}…»`}
         </span>
       </div>
     </div>

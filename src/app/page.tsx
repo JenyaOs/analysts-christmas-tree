@@ -166,15 +166,7 @@ export default async function HomePage() {
             text: `Сейчас ${Math.round(activityFraction * 100)}% от максимума — гирлянды светятся ярче вместе с активностью сообщества.`,
           },
         ].map((item) => (
-          <div key={item.title} className="surface p-4">
-            <div className="flex items-center gap-2">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-cream-100/10 bg-cream-100/5 text-base">
-                {item.icon}
-              </span>
-              <h2 className="text-sm font-semibold text-cream-100">{item.title}</h2>
-            </div>
-            <p className="mt-2 text-xs leading-relaxed text-cream-100/55">{item.text}</p>
-          </div>
+          
         ))}
       </section>
 

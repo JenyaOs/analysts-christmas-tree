@@ -1,9 +1,9 @@
 import Link from "next/link";
-import { getTaskPhase, PHASE_LABELS, type TaskPhase } from "@/lib/answers";
-import { formatDeadline } from "@/lib/format";
+import { getTaskPhase } from "@/lib/answers";
 import { getAllTasks, getCurrentParticipant, getParticipantOverview } from "@/lib/game";
 import { TaskCard } from "@/components/TaskCard";
 import { ParticipantGate } from "@/components/ParticipantGate";
+import { WeeksPager } from "@/components/WeeksPager";
 
 export const dynamic = "force-dynamic";
 
@@ -44,6 +44,29 @@ export default async function TasksPage({
     if (status === "closed") return phase === "closed";
     return true;
   });
+
+  const weekSlides = [1, 2, 3, 4]
+    .map((week) => {
+      const weekTasks = filtered.filter((task) => task.week === week);
+      return {
+        week,
+        title: weekTasks[0]?.weekTitle?.replace(/^Неделя \d\.\s*/, "") ?? "",
+        count: weekTasks.length,
+        node: (
+          <div className="grid gap-2.5 sm:grid-cols-2 sm:gap-3 lg:grid-cols-3">
+            {weekTasks.map((task) => (
+              <TaskCard
+                key={task.id}
+                task={task}
+                submissionStatus={statusByTask.get(task.id) ?? null}
+                showWeek={false}
+              />
+            ))}
+          </div>
+        ),
+      };
+    })
+    .filter((slide) => slide.count > 0);
 
   const counts = tasks.reduce<Record<string, number>>((acc, task) => {
     const phase = getTaskPhase(task);
@@ -100,25 +123,7 @@ export default async function TasksPage({
         </Link>
       </div>
 
-      {[1, 2, 3, 4].map((week) => {
-        const weekTasks = filtered.filter((task) => task.week === week);
-        if (weekTasks.length === 0) return null;
-        return (
-          <section key={week}>
-            <div className="mb-3 flex flex-wrap items-baseline gap-2">
-              <h2 className="text-sm font-bold uppercase tracking-[0.12em] text-gold-300">Неделя {week}</h2>
-              <span className="text-xs text-cream-100/45">
-                {weekTasks[0]?.weekTitle?.replace(/^Неделя \d\.\s*/, "")}
-              </span>
-            </div>
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {weekTasks.map((task) => (
-                <TaskCard key={task.id} task={task} submissionStatus={statusByTask.get(task.id) ?? null} showWeek={false} />
-              ))}
-            </div>
-          </section>
-        );
-      })}
+      {weekSlides.length > 0 ? <WeeksPager slides={weekSlides} /> : null}
 
       {filtered.length === 0 ? (
         <div className="surface p-8 text-center">
@@ -139,31 +144,6 @@ export default async function TasksPage({
         </div>
       ) : null}
 
-      <section className="surface p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-sm font-bold uppercase tracking-[0.12em] text-lime-300">Дедлайны</h2>
-            <p className="mt-1 text-xs text-cream-100/55">
-              Ответы принимаются до 25 декабря. После этого — модерация, подведение итогов и финальная сияющая ёлка
-              28–31 декабря.
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-1.5">
-            {(["open", "upcoming", "closed"] as TaskPhase[]).map((phase) => (
-              <span key={phase} className="chip chip-muted">
-                {PHASE_LABELS[phase]}: {counts[phase] ?? 0}
-              </span>
-            ))}
-          </div>
-        </div>
-        <div className="mt-3 grid gap-2 text-[11px] text-cream-100/45 sm:grid-cols-2 lg:grid-cols-3">
-          {tasks.map((task) => (
-            <p key={task.id}>
-              №{task.number} · до {formatDeadline(task.closesAt)}
-            </p>
-          ))}
-        </div>
-      </section>
     </div>
   );
 }

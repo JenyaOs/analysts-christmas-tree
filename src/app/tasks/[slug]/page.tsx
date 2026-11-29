@@ -12,6 +12,7 @@ import {
 import { AnswerCard } from "@/components/AnswerCard";
 import { TaskForm } from "@/components/TaskForm";
 import { ParticipantGate } from "@/components/ParticipantGate";
+import { TaskSwipeArea } from "@/components/TaskSwipeArea";
 
 export const dynamic = "force-dynamic";
 
@@ -53,7 +54,11 @@ export default async function TaskPage({ params }: { params: Promise<{ slug: str
   const totalLikes = feed.reduce((sum, answer) => sum + answer.likes, 0);
 
   return (
-    <div className="space-y-7">
+    <TaskSwipeArea
+      previous={previous ? { number: previous.number, slug: previous.slug, title: previous.title } : null}
+      next={next ? { number: next.number, slug: next.slug, title: next.title } : null}
+    >
+    <div className="space-y-7 pb-16 sm:pb-0">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <Link href="/tasks" className="text-cream-100/55 hover:text-lime-300">
           ← Каталог заданий
@@ -182,6 +187,27 @@ export default async function TaskPage({ params }: { params: Promise<{ slug: str
 
           <div className="surface p-4">
             <h2 className="text-[11px] font-bold uppercase tracking-[0.14em] text-lime-300">Как это работает</h2>
+            <ol className="mt-2 grid gap-1.5 text-[11px] text-cream-100/60">
+              <li>1. Заполни форму — можно по шагам.</li>
+              <li>2. Проверь ответ и отправь.</li>
+              <li>3. {task.moderationEnabled ? "После модерации" : "Сразу"} — игрушка на ёлке.</li>
+              <li>4. Собирай лайки: чем больше симпатий, тем ярче шар.</li>
+            </ol>
+            <p className="mt-2 text-[10px] text-cream-100/35">🔒 Ответы публикуются под псевдонимом.</p>
+          </div>
+
+          {task.number === 12 ? (
+            <div className="surface-light p-4">
+              <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-pine-700/70">Финальное послание участнику</p>
+              <p className="mt-1.5 text-xs leading-relaxed text-pine-900">
+                «Спасибо, что был частью нашей системы в 2026 году. В 2027-м давай не просто загадывать желания, а
+                воплощать их вместе. Ведь Комьюнити аналитиков S7 — это мы!»
+              </p>
+            </div>
+          ) : null}
+
+          <div className="surface p-4">
+            <h2 className="text-[11px] font-bold uppercase tracking-[0.14em] text-lime-300">Как это работает</h2>
             <ol className="mt-2.5 space-y-2 text-xs text-cream-100/65">
               <li>1. Заполни форму и проверь введённые данные перед отправкой.</li>
               <li>2. После отправки появится праздничное подтверждение.</li>
@@ -189,15 +215,6 @@ export default async function TaskPage({ params }: { params: Promise<{ slug: str
               <li>4. Каждый принятый ответ добавляет игрушку на общую ёлку.</li>
               <li>5. Читай ответы коллег и ставь лайки — от них игрушки становятся больше.</li>
             </ol>
-          </div>
-
-          <div className="surface p-4">
-            <h2 className="text-[11px] font-bold uppercase tracking-[0.14em] text-gold-300">Приватность</h2>
-            <p className="mt-2 text-xs leading-relaxed text-cream-100/60">
-              Реальные имена и контакты не публикуются. Публичный игровой профиль (псевдоним) хранится отдельно от
-              приватных данных, доступ к которым есть только у уполномоченных организаторов. Пожалуйста, не указывай в
-              ответах персональные данные коллег и адресатов благодарностей.
-            </p>
           </div>
 
           <div className="surface p-4">
@@ -251,5 +268,7 @@ export default async function TaskPage({ params }: { params: Promise<{ slug: str
         </aside>
       </div>
     </div>
+    </TaskSwipeArea>
+
   );
 }

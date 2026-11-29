@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import type { SummaryItem } from "@/lib/answers";
 import { aliasEmoji, formatNumber } from "@/lib/format";
 import { LikeButton } from "./LikeButton";
 import { SummaryList } from "./SummaryList";
 import { OrnamentGlyph, taskPalette, TASK_SHAPE_NAMES } from "./ornamentShapes";
+import { markAnswerViewed } from "@/lib/viewed";
 
 export type Ornament = {
   id: number;
@@ -340,10 +341,37 @@ export function TreeScene({
   size?: "compact" | "regular" | "large" | "full";
   locked?: boolean;
 }) {
-  const [selected, setSelected] = useState<Ornament | null>(null);
+  const [selectedId, setSelectedId] = useState<number | null>(null);
   const [lockedHint, setLockedHint] = useState(false);
   const placed = useMemo(() => layoutOrnaments(ornaments), [ornaments]);
   const clipped = placed.length < ornaments.length;
+
+  const selectedIndex = selectedId === null ? -1 : placed.findIndex((item) => item.id === selectedId);
+  const selected = selectedIndex >= 0 ? placed[selectedIndex] : null;
+
+  const touchStart = useRef<{ x: number; y: number; at: number } | null>(null);
+  const stepRef = useRef<(direction: 1 | -1) => void>(() => {});
+  const setStepRequest = useCallback((direction: 1 | -1) => stepRef.current(direction), []);
+
+  const openOrnament = useCallback((ornament: Ornament) => {
+    setSelectedId(ornament.id);
+    markAnswerViewed(ornament.id);
+  }, []);
+
+  const step = useCallback(
+    (direction: 1 | -1) => {
+      if (selectedIndex < 0 || placed.length < 2) return;
+      const nextIndex = (selectedIndex + direction + placed.length) % placed.length;
+      const next = placed[nextIndex];
+      setSelectedId(next.id);
+      markAnswerViewed(next.id);
+    },
+    [placed, selectedIndex],
+  );
+
+  useEffect(() => {
+    stepRef.current = step;
+  }, [step]);
 
   const sizeClass =
     size === "full"
@@ -357,13 +385,15 @@ export function TreeScene({
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
       if (event.key === "Escape") {
-        setSelected(null);
+        setSelectedId(null);
         setLockedHint(false);
       }
+      if (event.key === "ArrowRight") setStepRequest(1);
+      if (event.key === "ArrowLeft") setStepRequest(-1);
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [setStepRequest]);
 
   return (
     <div className="w-full">
@@ -396,7 +426,7 @@ export function TreeScene({
           <button
             key={ornament.id}
             type="button"
-            onClick={() => (locked ? setLockedHint(true) : setSelected(ornament))}
+            onClick={() => (locked ? setLockedHint(true) : openOrnament(ornament))}
             className="ornament-swing group absolute flex items-start justify-center transition focus:outline-none focus-visible:ring-2 focus-visible:ring-lime-300"
             style={{
               left: `${ornament.left * 100}%`,
@@ -493,12 +523,33 @@ export function TreeScene({
           className="fixed inset-0 z-50 flex items-center justify-center bg-pine-950/85 p-4 backdrop-blur-sm"
           role="dialog"
           aria-modal="true"
-          onClick={() => setSelected(null)}
+          onClick={() => setSelectedId(null)}
         >
           <div
-            className="surface animate-rise max-h-[88vh] w-full max-w-lg overflow-y-auto p-4 sm:p-5"
+            className="surface animate-rise relative max-h-[88vh] w-full max-w-lg touch-pan-y overflow-y-auto p-4 sm:p-5"
             onClick={(event) => event.stopPropagation()}
+            onTouchStart={(event) => {
+              const touch = event.touches[0];
+              touchStart.current = { x: touch.clientX, y: touch.clientY, at: Date.now() };
+            }}
+            onTouchEnd={(event) => {
+              const start = touchStart.current;
+              touchStart.current = null;
+              if (!start) return;
+              const touch = event.changedTouches[0];
+              const dx = touch.clientX - start.x;
+              const dy = touch.clientY - start.y;
+              const isSwipe = Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4 && Date.now() - start.at < 900;
+              if (!isSwipe) return;
+              step(dx < 0 ? 1 : -1);
+            }}
           >
+            <span
+              aria-hidden="true"
+              className={`pointer-events-none absolute top-4 hidden rounded-full border border-cream-100/15 px-2 py-1 text-[10px] text-cream-100/40 sm:block`}
+            >
+              ← → листать
+            </span>
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-start gap-3">
                 <span className="shrink-0">
@@ -521,19 +572,46 @@ export function TreeScene({
                   <p className="mt-0.5 text-[11px] text-cream-100/45">{selected.taskTitle}</p>
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={() => setSelected(null)}
-                className="rounded-full border border-cream-100/20 px-2.5 py-1 text-xs text-cream-100/70 hover:border-lime-300/60 hover:text-lime-300"
-                aria-label="Закрыть"
-              >
-                ✕
-              </button>
+              <div className="flex shrink-0 items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => step(-1)}
+                  className="flex h-8 w-8 items-center justify-center rounded-full border border-cream-100/20 text-xs text-cream-100/70 transition hover:border-lime-300/60 hover:text-lime-300"
+                  aria-label="Предыдущий ответ"
+                >
+                  ←
+                </button>
+                <button
+                  type="button"
+                  onClick={() => step(1)}
+                  className="flex h-8 w-8 items-center justify-center rounded-full border border-cream-100/20 text-xs text-cream-100/70 transition hover:border-lime-300/60 hover:text-lime-300"
+                  aria-label="Следующий ответ"
+                >
+                  →
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedId(null)}
+                  className="rounded-full border border-cream-100/20 px-2.5 py-1 text-xs text-cream-100/70 hover:border-lime-300/60 hover:text-lime-300"
+                  aria-label="Закрыть"
+                >
+                  ✕
+                </button>
+              </div>
             </div>
             <div className="mt-4">
               <SummaryList items={selected.items} />
             </div>
-            <div className="mt-5 flex items-center justify-between gap-3 border-t border-cream-100/10 pt-4">
+            <div className="mt-3 flex items-center justify-between gap-2 text-[10px] text-cream-100/40">
+              <span className="hidden sm:inline">
+                Ответ {selectedIndex + 1} из {placed.length}
+              </span>
+              <span className="sm:hidden">Свайп влево / вправо — другие игрушки</span>
+              <span className="sm:hidden">
+                {selectedIndex + 1} / {placed.length}
+              </span>
+            </div>
+            <div className="mt-3 flex items-center justify-between gap-3 border-t border-cream-100/10 pt-4">
               <Link href={`/tasks/${selected.taskSlug}`} className="text-xs text-lime-300 link-underline">
                 Открыть задание →
               </Link>

@@ -1,14 +1,33 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { joinGameAction } from "@/lib/actions";
+import { joinGameAction, suggestAliasesAction } from "@/lib/actions";
+import { generateAliasCandidate, validateAliasFormat, ALIAS_MAX } from "@/lib/alias";
+import { AccessCode } from "./AccessCode";
 import { aliasEmoji } from "@/lib/format";
 
-export function JoinForm() {
+export function JoinForm({ initialAlias }: { initialAlias?: string }) {
   const [state, formAction, pending] = useActionState(joinGameAction, { ok: true });
   const router = useRouter();
+  const [alias, setAlias] = useState(initialAlias ?? "");
+  const [isShuffling, startShuffle] = useTransition();
+
+  useEffect(() => {
+    if (!alias) setAlias(generateAliasCandidate());
+  }, [alias]);
+
+  const localError = alias ? validateAliasFormat(alias) : null;
+
+  function shuffle() {
+    // Мгновенно показываем локальный вариант, затем подтягиваем свободные с сервера.
+    setAlias(generateAliasCandidate());
+    startShuffle(async () => {
+      const suggestions = await suggestAliasesAction(1);
+      if (suggestions[0]) setAlias(suggestions[0]);
+    });
+  }
 
   if (state.ok && state.message) {
     return (
@@ -24,6 +43,21 @@ export function JoinForm() {
           </span>
           . Под ним будут публиковаться ответы. Настоящее имя и контакты видят только организаторы.
         </p>
+
+        {state.code ? (
+          <div className="mx-auto mt-4 max-w-md rounded-2xl border border-gold-300/30 bg-gold-300/8 p-3 text-left">
+            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-gold-300">
+              🔑 Код доступа — сохрани его
+            </p>
+            <div className="mt-2">
+              <AccessCode code={state.code} />
+            </div>
+            <p className="mt-2 text-[10px] leading-relaxed text-cream-100/55">
+              По этому коду можно войти в профиль на другом устройстве или после очистки cookies. Код всегда доступен в
+              профиле и у организаторов.
+            </p>
+          </div>
+        ) : null}
         <div className="mt-4 flex flex-wrap justify-center gap-2">
           <button type="button" className="btn-primary" onClick={() => router.refresh()}>
             Перейти в профиль
@@ -39,6 +73,59 @@ export function JoinForm() {
   return (
     <form action={formAction} className="surface p-5 sm:p-6">
       <div className="grid gap-4 sm:grid-cols-2">
+        <div className="sm:col-span-2 rounded-2xl border border-lime-400/25 bg-lime-400/6 p-3">
+          <div className="flex flex-wrap items-end justify-between gap-2">
+            <label className="field-label" htmlFor="alias">
+              Игровой псевдоним <span className="text-berry-400">*</span>
+            </label>
+            <button
+              type="button"
+              onClick={shuffle}
+              disabled={isShuffling}
+              className="btn-ghost !px-3 !py-1 !text-[11px]"
+            >
+              {isShuffling ? "Подбираем…" : "🎲 Перегенерировать"}
+            </button>
+          </div>
+          <p className="field-hint mb-1.5">
+            Мы придумали вариант — его можно поправить. Псевдоним видят все участники, настоящее имя — только организаторы.
+          </p>
+          <div className="flex items-center gap-2">
+            <span className="text-lg" aria-hidden="true">
+              {aliasEmoji(alias || "Ёлка")}
+            </span>
+            <input
+              id="alias"
+              name="alias"
+              value={alias}
+              onChange={(event) => setAlias(event.target.value)}
+              maxLength={ALIAS_MAX}
+              className="input font-semibold"
+              placeholder="Например, Мандариновый Бэклог"
+              autoComplete="off"
+              spellCheck={false}
+              required
+            />
+          </div>
+          {localError ? <p className="mt-1 text-[11px] text-berry-400">{localError}</p> : null}
+          {state.errors?.alias ? <p className="mt-1 text-[11px] text-berry-400">{state.errors.alias}</p> : null}
+          {state.suggestions && state.suggestions.length > 0 ? (
+            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+              <span className="text-[10px] text-cream-100/40">Свободные варианты:</span>
+              {state.suggestions.map((suggestion) => (
+                <button
+                  key={suggestion}
+                  type="button"
+                  onClick={() => setAlias(suggestion)}
+                  className="rounded-full border border-cream-100/20 px-2 py-0.5 text-[10px] text-cream-100/70 hover:border-lime-400/60 hover:text-lime-300"
+                >
+                  {suggestion}
+                </button>
+              ))}
+            </div>
+          ) : null}
+        </div>
+
         <div className="sm:col-span-2">
           <label className="field-label" htmlFor="privateName">
             Имя и фамилия <span className="text-berry-400">*</span>
@@ -80,7 +167,7 @@ export function JoinForm() {
       {!state.ok && state.message ? <p className="mt-3 text-xs text-berry-400">{state.message}</p> : null}
 
       <div className="mt-4">
-        <button type="submit" className="btn-primary" disabled={pending}>
+        <button type="submit" className="btn-primary" disabled={pending || Boolean(localError)}>
           {pending ? "Создаём игровой профиль…" : "Присоединиться к «Ёлке аналитиков»"}
         </button>
       </div>

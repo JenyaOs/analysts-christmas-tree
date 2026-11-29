@@ -21,6 +21,7 @@ export type Ornament = {
 };
 
 const CX = 100;
+const VB_H = 262;
 
 /** Силуэт ёлки: половина ширины на заданной высоте (доли от viewBox). */
 const TREE_TOP = 0.155;
@@ -156,79 +157,54 @@ function layoutOrnaments(ornaments: Ornament[]): Placed[] {
 }
 
 function Garland({ activity }: { activity: number }) {
-  const opacity = 0.3 + activity * 0.6;
+  const opacity = 0.32 + activity * 0.58;
   const glow = 3 + activity * 9;
 
-  // Высота гирлянды по всей ёлке
-  const levels = [0.16, 0.27, 0.38, 0.49, 0.60, 0.71, 0.82, 0.88];
+  // Гирлянды: 6 нитей, равномерно по всей высоте кроны (координаты в единицах viewBox).
+  const rows = [0.27, 0.38, 0.49, 0.6, 0.71, 0.82];
 
   return (
     <g>
-      {levels.map((y, index) => {
-        // Ширина ёлки: viewBox имеет ширину 200
-        const hw = treeHalfWidth(y) * 0.95 * 200;
-        const start = CX - hw;
-        const end = CX + hw;
+      {rows.map((yFrac, index) => {
+        const yBase = yFrac * VB_H;
+        // Гирлянда натянута на всю ширину лап: чуть заходим за силуэт,
+        // чтобы нить не «висела в воздухе» и читалась как гирлянда на ветках.
+        const hw = treeHalfWidth(yFrac) * 100 + 1.5;
         const segments = 12;
-
+        const sag = 6.5;
         const points: Array<{ x: number; y: number }> = [];
-
         for (let i = 0; i <= segments; i += 1) {
           const t = i / segments;
-
           points.push({
-            x: start + (end - start) * t,
-            // Высота SVG — 262, а не 100
-            y:
-              y * 262 +
-              Math.sin(Math.PI * t) * 5 -
-              (i % 2 === 0 ? 1 : 0),
+            x: CX - hw + hw * 2 * t,
+            y: yBase + Math.sin(Math.PI * t) * sag - (i % 2 === 0 ? 1.4 : 0),
           });
         }
-
         return (
-          <g key={y}>
+          <g key={yFrac}>
             <polyline
-              points={points
-                .map(
-                  (point) =>
-                    `${point.x.toFixed(2)},${point.y.toFixed(2)}`
-                )
-                .join(" ")}
+              points={points.map((point) => `${point.x.toFixed(2)},${point.y.toFixed(2)}`).join(" ")}
               fill="none"
               stroke="#d5ffa1"
-              strokeWidth={1.2}
+              strokeWidth={0.7}
               strokeLinecap="round"
-              opacity={opacity}
+              opacity={opacity * 0.75}
               className="garland-line"
-              style={{
-                filter: `drop-shadow(0 0 ${glow}px rgba(213,255,161,0.8))`,
-              }}
+              style={{ filter: `drop-shadow(0 0 ${glow}px rgba(213,255,161,0.8))` }}
             />
-
             {points.map((point, pointIndex) => (
               <circle
                 key={`${point.x}-${pointIndex}`}
                 cx={point.x}
-                cy={point.y + 0.6}
-                r={pointIndex % 2 === 0 ? 1.1 : 0.8}
-                fill={
-                  pointIndex % 3 === 0
-                    ? "#ffe3a6"
-                    : "#ffcb6b"
-                }
+                cy={point.y + 1.1}
+                r={pointIndex % 2 === 0 ? 1.15 : 0.8}
+                fill={pointIndex % 3 === 0 ? "#ffe3a6" : "#ffcb6b"}
                 opacity={0.55 + activity * 0.45}
                 className="garland-dot"
                 style={{
                   filter: `drop-shadow(0 0 ${glow}px rgba(255,203,107,0.85))`,
-                  animationDelay: `${(
-                    pointIndex * 0.28 +
-                    index * 0.4
-                  ).toFixed(2)}s`,
-                  animationDuration: `${(
-                    1.8 +
-                    (pointIndex % 4) * 0.5
-                  ).toFixed(2)}s`,
+                  animationDelay: `${(pointIndex * 0.28 + index * 0.4).toFixed(2)}s`,
+                  animationDuration: `${(1.8 + (pointIndex % 4) * 0.5).toFixed(2)}s`,
                 }}
               />
             ))}
@@ -238,7 +214,6 @@ function Garland({ activity }: { activity: number }) {
     </g>
   );
 }
-
 
 function RealisticFir({ activity }: { activity: number }) {
   return (
@@ -329,12 +304,13 @@ function RealisticFir({ activity }: { activity: number }) {
 
       {/* Блики иголок */}
       {Array.from({ length: 34 }).map((_, index) => {
-        const y = 0.2 + ((index * 53) % 74) / 100;
+        const yFrac = 0.2 + ((index * 53) % 74) / 100;
+        const y = yFrac;
         const hw = treeHalfWidth(y) * 100;
         const side = index % 2 === 0 ? -1 : 1;
         const x = CX + side * hw * (0.3 + ((index * 17) % 60) / 100);
         return (
-          <circle key={index} cx={x} cy={y * 100} r={0.45} fill="#d5ffa1" opacity={0.2 + ((index * 7) % 5) / 16} />
+          <circle key={index} cx={x} cy={y * VB_H} r={0.45} fill="#d5ffa1" opacity={0.2 + ((index * 7) % 5) / 16} />
         );
       })}
 

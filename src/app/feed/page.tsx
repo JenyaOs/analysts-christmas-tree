@@ -62,8 +62,8 @@ export default async function FeedPage({
         </div>
       </header>
 
-      <div className="surface flex flex-wrap items-center gap-2 p-3">
-        <div className="flex flex-wrap gap-1.5">
+      <div className="surface flex flex-col gap-2 p-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:p-3">
+        <div className="-mx-0.5 flex gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] sm:flex-wrap sm:overflow-visible [&::-webkit-scrollbar]:hidden">
           <Link
             href={`/feed?sort=${sort}`}
             className={`rounded-full border px-2.5 py-1 text-[11px] ${
@@ -86,7 +86,7 @@ export default async function FeedPage({
             </Link>
           ))}
         </div>
-        <div className="ml-auto flex gap-1.5">
+        <div className="flex gap-1.5 sm:ml-auto">
           {[
             { key: "new", label: "Сначала новые" },
             { key: "likes", label: "Популярные" },
@@ -131,7 +131,7 @@ export default async function FeedPage({
           </Link>
         </div>
       ) : (
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="grid gap-2.5 sm:gap-3 md:grid-cols-2">
           {feed.map((answer) => (
             <AnswerCard key={answer.id} answer={answer} />
           ))}

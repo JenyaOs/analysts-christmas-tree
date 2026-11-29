@@ -347,7 +347,7 @@ export function TreeScene({
 
   const sizeClass =
     size === "full"
-      ? "w-[min(100%,calc((100svh-230px)*0.8))] min-w-[280px] aspect-[4/5]"
+      ? "w-[min(100%,calc((100svh-230px)*0.8))] min-w-[240px] aspect-[4/5] max-sm:w-[min(100%,calc((100svh-260px)*0.8))]"
       : size === "large"
         ? "max-w-[680px] aspect-[4/5]"
         : compact || size === "compact"
@@ -443,7 +443,7 @@ export function TreeScene({
         ) : null}
       </div>
 
-      <div className="mt-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[10px] text-cream-100/45">
+      <div className="mt-2 hidden flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[10px] text-cream-100/45 sm:mt-3 sm:flex">
         <span>{locked ? "🔒 Ответы открываются участникам игры" : "12 форм игрушек — по одной на задание"}</span>
         <span className="hidden sm:inline">·</span>
         <span>Размер зависит от симпатий</span>
@@ -465,7 +465,7 @@ export function TreeScene({
           onClick={() => setLockedHint(false)}
         >
           <div
-            className="surface-glass animate-pop w-full max-w-sm p-6 text-center"
+            className="surface-glass animate-pop w-full max-w-sm p-5 text-center sm:p-6"
             onClick={(event) => event.stopPropagation()}
           >
             <p className="text-4xl" aria-hidden="true">
@@ -496,7 +496,7 @@ export function TreeScene({
           onClick={() => setSelected(null)}
         >
           <div
-            className="surface animate-rise max-h-[85vh] w-full max-w-lg overflow-y-auto p-5"
+            className="surface animate-rise max-h-[88vh] w-full max-w-lg overflow-y-auto p-4 sm:p-5"
             onClick={(event) => event.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-3">

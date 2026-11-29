@@ -8,8 +8,8 @@ export function AuthPanel({ initialAlias }: { initialAlias?: string }) {
   const [tab, setTab] = useState<"join" | "login">("join");
 
   return (
-    <div className="surface p-4 sm:p-5">
-      <div className="mb-4 flex flex-wrap gap-1 rounded-full border border-cream-100/10 bg-pine-950/50 p-1">
+    <div className="surface p-3.5 sm:p-5">
+      <div className="mb-3 flex gap-1 rounded-full border border-cream-100/10 bg-pine-950/50 p-1 sm:mb-4">
         {[
           { key: "join" as const, label: "Присоединиться", icon: "✨" },
           { key: "login" as const, label: "У меня есть код", icon: "🔑" },

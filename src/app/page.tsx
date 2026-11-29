@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { aliasEmoji, formatDateTime, formatNumber, plural } from "@/lib/format";
+import { aliasEmoji, formatDate, formatDateTime, formatNumber, plural } from "@/lib/format";
 import {
   getApprovedFeed,
   getCombinedLeaderboard,
@@ -10,7 +10,6 @@ import {
 } from "@/lib/game";
 import { getTaskPhase } from "@/lib/answers";
 import { TreeScene, type Ornament } from "@/components/TreeScene";
-import { Countdown } from "@/components/Countdown";
 
 export const dynamic = "force-dynamic";
 
@@ -43,28 +42,28 @@ export default async function HomePage() {
   return (
     <div className="space-y-8">
       {/* ---------- Полноэкранная ёлка ---------- */}
-      <section className="surface-glass relative isolate overflow-hidden rounded-[2rem]">
+      <section className="surface-glass relative isolate overflow-hidden rounded-3xl sm:rounded-[2rem]">
         <div className="pointer-events-none absolute inset-0 snow-layer opacity-40" aria-hidden="true" />
-        <div className="grid-hero relative p-4 sm:p-6">
+        <div className="grid-hero relative gap-2 p-3.5 sm:gap-5 sm:p-6">
           <div className="animate-rise">
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="chip chip-gold">30 ноября — 25 декабря 2026</span>
               <span className="chip">12 заданий</span>
               <span className="chip chip-muted">Комьюнити аналитиков S7</span>
             </div>
-            <h1 className="display-title mt-4">
+            <h1 className="display-title mt-3 sm:mt-4">
               Ёлка
               <br />
               <span className="bg-gradient-to-r from-lime-300 via-lime-400 to-moss-400 bg-clip-text text-transparent">
                 аналитиков
               </span>
             </h1>
-            <p className="mt-3 max-w-md text-sm leading-relaxed text-cream-100/65">
+            <p className="mt-2.5 max-w-md text-[13px] leading-relaxed text-cream-100/65 sm:mt-3 sm:text-sm">
               Общая новогодняя ёлка сообщества: каждая принятая работа участника добавляет игрушку, каждый лайк делает её
               больше и ярче.
             </p>
 
-            <div className="mt-5 flex flex-wrap gap-2">
+            <div className="mt-4 flex flex-wrap gap-2 sm:mt-5">
               {participant ? (
                 <>
                   <Link href="/me" className="btn-primary">
@@ -106,7 +105,7 @@ export default async function HomePage() {
               </p>
             )}
 
-            <dl className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <dl className="mt-4 grid grid-cols-2 gap-1.5 sm:mt-5 sm:gap-2 sm:grid-cols-4">
               {[
                 { label: "участников", value: stats.participants },
                 { label: "игрушек", value: stats.ornaments },
@@ -121,12 +120,12 @@ export default async function HomePage() {
             </dl>
           </div>
 
-          <div className="relative flex justify-center">
+          <div className="relative -mx-1 flex justify-center sm:mx-0">
             <TreeScene ornaments={ornaments} activity={activityFraction} size="full" locked={!participant} />
           </div>
         </div>
 
-        <div className="relative flex flex-wrap items-center justify-between gap-2 border-t border-cream-100/10 px-4 py-3 text-[11px] text-cream-100/50 sm:px-6">
+        <div className="relative flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-t border-cream-100/10 px-3.5 py-2.5 text-[10px] text-cream-100/50 sm:px-6 sm:py-3 sm:text-[11px]">
           <span>
             {formatNumber(stats.ornaments)}{" "}
             {plural(stats.ornaments, "игрушка", "игрушки", "игрушек")} · {formatNumber(stats.likes)} симпатий ·{" "}
@@ -135,9 +134,9 @@ export default async function HomePage() {
           {nextTask ? (
             <span className="flex flex-wrap items-center gap-2">
               <span className="text-cream-100/40">
-                Задание №{nextTask.number} — {formatDateTime(nextTask.publishAt)}
+                Задание №{nextTask.number} — откроется {formatDate(nextTask.publishAt)}
               </span>
-              <Countdown target={nextTask.publishAt} compact label="откроется" />
+
             </span>
           ) : (
             <span className="text-lime-300">Все задания открыты</span>
@@ -146,7 +145,7 @@ export default async function HomePage() {
       </section>
 
       {/* ---------- Как устроена ёлка ---------- */}
-      <section className="grid gap-3 md:grid-cols-3">
+      <section className="grid gap-2.5 sm:grid-cols-2 sm:gap-3 lg:grid-cols-3">
         {[
           {
             icon: "🎀",
@@ -177,7 +176,7 @@ export default async function HomePage() {
       </section>
 
       {/* ---------- Что внутри игры ---------- */}
-      <section className="grid gap-3 lg:grid-cols-[1.15fr_1fr]">
+      <section className="grid gap-2.5 sm:gap-3 lg:grid-cols-[1.15fr_1fr]">
         <div className="surface relative overflow-hidden p-5 sm:p-6">
           <p className="eyebrow">Доступ участника</p>
           <h2 className="section-title mt-2">Внутри игры</h2>
@@ -185,7 +184,7 @@ export default async function HomePage() {
             Всё игровое содержимое открывается из профиля участника: задания, анонимные ответы, рейтинги и личные
             достижения. Публичной остаётся только ёлка.
           </p>
-          <div className="mt-4 grid gap-2 sm:grid-cols-2">
+          <div className="mt-3 grid gap-2 xs:grid-cols-2 sm:mt-4 sm:grid-cols-2">
             {[
               { href: "/tasks", icon: "🎯", title: "Задания", text: "12 форм с аналитическими инструментами" },
               { href: "/feed", icon: "💬", title: "Ответы", text: "анонимная лента и лайки" },
@@ -267,7 +266,7 @@ export default async function HomePage() {
         </div>
       </section>
 
-      <section className="surface-light flex flex-wrap items-center justify-between gap-4 p-5 sm:p-6">
+      <section className="surface-light flex flex-wrap items-center justify-between gap-3 p-4 sm:gap-4 sm:p-6">
         <div>
           <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-pine-700/60">Финал: 28–31 декабря</p>
           <h2 className="mt-1 font-display text-xl font-bold tracking-tight text-pine-900">

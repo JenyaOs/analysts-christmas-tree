@@ -77,8 +77,8 @@ export default async function AdminPage() {
         </Link>
       ) : null}
 
-      <div className="surface overflow-x-auto">
-        <table className="w-full min-w-[860px] text-left text-xs">
+      <div className="surface -mx-3 overflow-x-auto px-3 sm:mx-0 sm:px-0">
+        <table className="w-full min-w-[720px] text-left text-xs">
           <thead className="border-b border-cream-100/10 text-[10px] uppercase tracking-[0.1em] text-cream-100/40">
             <tr>
               <th className="px-3 py-2.5">№</th>

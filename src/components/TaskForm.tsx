@@ -14,9 +14,8 @@ import {
   type TaskPhase,
 } from "@/lib/answers";
 import { submitAnswerAction } from "@/lib/actions";
-import { aliasEmoji, formatDateTime } from "@/lib/format";
+import { aliasEmoji, formatDate, formatDeadline } from "@/lib/format";
 import { SummaryList } from "./SummaryList";
-import { Countdown } from "./Countdown";
 
 type Props = {
   task: GameTask;
@@ -159,7 +158,7 @@ export function TaskForm({ task, initialAnswers, existingStatus, participantAlia
   if (!isOpen) {
     const upcoming = phase === "upcoming";
     return (
-      <div className="surface relative overflow-hidden p-6">
+      <div className="surface relative overflow-hidden p-4 sm:p-6">
         <div className="absolute inset-x-0 top-0 h-28 bg-[radial-gradient(circle_at_50%_0%,rgba(240,193,90,0.18),transparent_70%)]" aria-hidden="true" />
         <div className="relative text-center">
           <p className="text-4xl" aria-hidden="true">
@@ -169,19 +168,18 @@ export function TaskForm({ task, initialAnswers, existingStatus, participantAlia
             {upcoming ? "Задание закрыто до даты открытия" : "Приём ответов завершён"}
           </p>
           <h3 className="mt-1 text-lg font-semibold text-cream-100">
-            {upcoming ? "Форма откроется по календарю — в 00:00 МСК" : "Ответы больше не принимаются"}
+            {upcoming ? "Форма откроется в дату публикации" : "Ответы больше не принимаются"}
           </h3>
           <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-cream-100/60">
             {upcoming
-              ? "Задания открываются строго по расписанию: по понедельникам, средам и пятницам в 00:00 по московскому времени. До этого момента форма заблокирована."
+              ? "Задания открываются строго по расписанию: по понедельникам, средам и пятницам. До даты открытия форма заблокирована."
               : "Но игрушки с этого задания уже висят на нашей ёлке — загляни в ленту ответов и поставь лайки понравившимся."}
           </p>
 
           {upcoming ? (
             <div className="mt-4 flex flex-col items-center gap-2">
-              <Countdown target={task.publishAt} label="До открытия задания" />
               <p className="text-[11px] text-cream-100/45">
-                Откроется {formatDateTime(task.publishAt)} · приём ответов до {formatDateTime(task.closesAt)}
+                Откроется {formatDate(task.publishAt)} · приём ответов до {formatDeadline(task.closesAt)}
               </p>
             </div>
           ) : null}
@@ -209,7 +207,7 @@ export function TaskForm({ task, initialAnswers, existingStatus, participantAlia
         {upcoming && showPreviewFields ? (
           <div className="mt-5 rounded-2xl border border-dashed border-cream-100/20 bg-pine-950/40 p-4">
             <p className="mb-3 rounded-lg border border-gold-300/25 bg-gold-300/10 px-2.5 py-1.5 text-[10px] leading-relaxed text-gold-300">
-              Предпросмотр без возможности отправки. Заполнить и отправить ответ можно с {formatDateTime(task.publishAt)}.
+              Предпросмотр без возможности отправки. Заполнить и отправить ответ можно с {formatDate(task.publishAt)}
             </p>
             <div className="space-y-5">{fieldList(true)}</div>
           </div>
@@ -220,7 +218,7 @@ export function TaskForm({ task, initialAnswers, existingStatus, participantAlia
 
   if (!participantAlias) {
     return (
-      <div className="surface p-6 text-center">
+      <div className="surface p-5 text-center sm:p-6">
         <p className="text-3xl" aria-hidden="true">
           🎁
         </p>
@@ -238,7 +236,7 @@ export function TaskForm({ task, initialAnswers, existingStatus, participantAlia
 
   if (step === "done") {
     return (
-      <div className="surface animate-pop relative overflow-hidden p-7 text-center">
+      <div className="surface animate-pop relative overflow-hidden p-5 text-center sm:p-7">
         <div className="absolute inset-x-0 top-0 h-24 bg-[radial-gradient(circle_at_50%_0%,rgba(168,224,99,0.35),transparent_70%)]" />
         <div className="relative">
           <p className="text-5xl" aria-hidden="true">
@@ -275,7 +273,7 @@ export function TaskForm({ task, initialAnswers, existingStatus, participantAlia
 
   if (step === "preview") {
     return (
-      <div className="surface p-5 sm:p-6">
+      <div className="surface p-4 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="chip">Проверка перед отправкой</p>
@@ -289,7 +287,7 @@ export function TaskForm({ task, initialAnswers, existingStatus, participantAlia
           Публикуются только ответы под игровым псевдонимом. Проверь, что в тексте нет имён коллег, контактов и других
           персональных данных.
         </p>
-        <div className="mt-4 max-h-[52vh] overflow-y-auto rounded-xl border border-cream-100/10 bg-pine-950/40 p-4">
+        <div className="mt-4 max-h-[50vh] overflow-y-auto rounded-xl border border-cream-100/10 bg-pine-950/40 p-3 sm:p-4">
           <SummaryList
             items={summarizeAnswers(
               task.fields.map((field) => ({ ...field, publish: true })),
@@ -299,8 +297,8 @@ export function TaskForm({ task, initialAnswers, existingStatus, participantAlia
           />
         </div>
         {serverMessage ? <p className="mt-3 text-xs text-berry-400">{serverMessage}</p> : null}
-        <div className="mt-5 flex flex-wrap items-center gap-2">
-          <button type="button" className="btn-primary" onClick={handleSubmit} disabled={isPending}>
+        <div className="mt-4 flex flex-wrap items-center gap-2 sm:mt-5">
+          <button type="button" className="btn-primary w-full sm:w-auto" onClick={handleSubmit} disabled={isPending}>
             {isPending ? "Отправляем…" : existingStatus ? "Обновить ответ" : "Отправить ответ"}
           </button>
           <button type="button" className="btn-ghost" onClick={() => setStep("edit")} disabled={isPending}>
@@ -312,7 +310,7 @@ export function TaskForm({ task, initialAnswers, existingStatus, participantAlia
   }
 
   return (
-    <div className="surface p-5 sm:p-6">
+    <div className="surface p-4 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="chip">Форма задания №{task.number}</p>
@@ -351,7 +349,7 @@ export function TaskForm({ task, initialAnswers, existingStatus, participantAlia
         под псевдонимом. Приватные данные профиля хранятся отдельно и доступны только организаторам.
       </p>
 
-      <fieldset className="mt-5 space-y-5" disabled={false}>
+      <fieldset className="mt-4 space-y-4 sm:mt-5 sm:space-y-5" disabled={false}>
         {fieldList(false)}
       </fieldset>
 
@@ -361,8 +359,8 @@ export function TaskForm({ task, initialAnswers, existingStatus, participantAlia
         </p>
       ) : null}
 
-      <div className="mt-6 flex flex-wrap items-center gap-2">
-        <button type="button" className="btn-primary" onClick={handlePreview}>
+      <div className="mt-5 flex flex-wrap items-center gap-2 sm:mt-6">
+        <button type="button" className="btn-primary w-full sm:w-auto" onClick={handlePreview}>
           Проверить ответ
         </button>
         <span className="text-[11px] text-cream-100/45">
@@ -406,7 +404,7 @@ function FieldControl({ field, value, error, onChange, onToggle, onCardChange, o
       {field.type === "text" || field.type === "url" || field.type === "date" ? (
         <input
           id={`input-${field.key}`}
-          className="input"
+          className="input text-[16px] sm:text-[14px]"
           type={field.type === "date" ? "date" : field.type === "url" ? "url" : "text"}
           value={stringValue}
           placeholder={field.placeholder ?? ""}
@@ -417,7 +415,7 @@ function FieldControl({ field, value, error, onChange, onToggle, onCardChange, o
       {field.type === "textarea" ? (
         <textarea
           id={`input-${field.key}`}
-          className="textarea min-h-[92px] resize-y"
+          className="textarea min-h-[88px] resize-y text-[16px] sm:text-[14px]"
           rows={field.label.length > 60 ? 3 : 4}
           value={stringValue}
           placeholder={field.placeholder ?? ""}
@@ -456,7 +454,7 @@ function FieldControl({ field, value, error, onChange, onToggle, onCardChange, o
                   type="button"
                   onClick={() => onChange(active ? "" : score)}
                   aria-pressed={active}
-                  className={`h-9 min-w-9 rounded-xl border px-2 text-sm font-semibold transition ${
+                  className={`h-10 min-w-10 rounded-xl border px-2 text-sm font-semibold transition sm:h-9 sm:min-w-9 ${
                     active
                       ? "border-lime-400 bg-lime-400 text-pine-950"
                       : "border-cream-100/18 bg-cream-100/5 text-cream-100/70 hover:border-lime-400/60 hover:text-lime-300"

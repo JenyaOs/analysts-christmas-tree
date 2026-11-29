@@ -11,12 +11,23 @@ export function formatDateTime(iso: string): string {
 }
 
 export function formatDate(iso: string): string {
+  // Без суффикса «г.»: дата используется внутри фраз («откроется 30 ноября 2026»).
   return new Intl.DateTimeFormat("ru-RU", {
     day: "numeric",
     month: "long",
     year: "numeric",
     timeZone: MSK,
-  }).format(new Date(iso));
+  })
+    .format(new Date(iso))
+    .replace(/\s*г\.$/, "");
+}
+
+/**
+ * Дедлайн показываем как последний день приёма ответов:
+ * момент закрытия 00:00 следующих суток → «25 декабря 2026».
+ */
+export function formatDeadline(iso: string): string {
+  return formatDate(new Date(new Date(iso).getTime() - 60_000).toISOString());
 }
 
 export function formatNumber(value: number): string {

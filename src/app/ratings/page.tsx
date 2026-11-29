@@ -113,8 +113,8 @@ export default async function RatingsPage() {
         </div>
       </header>
 
-      <section className="grid gap-3 lg:grid-cols-[1.6fr_1fr]">
-        <div className="surface p-5">
+      <section className="grid gap-2.5 sm:gap-3 lg:grid-cols-[1.6fr_1fr]">
+        <div className="surface p-4 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="section-title">Общий рейтинг</h2>
             <div className="flex flex-wrap gap-1.5 text-[10px]">
@@ -131,7 +131,7 @@ export default async function RatingsPage() {
         </div>
 
         <div className="space-y-3">
-          <div className="surface p-5">
+          <div className="surface p-4 sm:p-5">
             <h2 className="eyebrow">Моя позиция</h2>
             {myRow ? (
               <>
@@ -168,7 +168,7 @@ export default async function RatingsPage() {
             </Link>
           </div>
 
-          <div className="surface p-5">
+          <div className="surface p-4 sm:p-5">
             <h2 className="eyebrow">Как считается</h2>
             <ul className="mt-2 space-y-1.5 text-xs text-cream-100/60">
               <li>· 10 баллов за каждое принятое задание;</li>

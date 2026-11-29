@@ -288,7 +288,7 @@ export default async function AdminTaskPage({ params }: { params: Promise<{ id: 
               <textarea name="example" rows={3} defaultValue={task.example ?? ""} className="textarea mt-1 !text-[12px]" />
             </label>
             <label className="text-[11px] text-cream-100/60">
-              Дата открытия (МСК, 00:00)
+              Дата открытия
               <input name="publishAt" type="datetime-local" defaultValue={toLocalInput(task.publishAt)} className="input mt-1 !text-[12px]" />
             </label>
             <label className="text-[11px] text-cream-100/60">
@@ -298,7 +298,7 @@ export default async function AdminTaskPage({ params }: { params: Promise<{ id: 
             <label className="text-[11px] text-cream-100/60">
               Приём ответов
               <select name="manualState" defaultValue={task.manualState} className="input mt-1 !text-[12px]">
-                <option value="auto">По календарю (00:00 МСК)</option>
+                <option value="auto">По календарю</option>
                 <option value="open">Открыть досрочно</option>
                 <option value="closed">Закрыть досрочно</option>
               </select>

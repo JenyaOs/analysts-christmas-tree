@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useEffect, useState, useTransition } from "react";
+import { useActionState, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { joinGameAction, suggestAliasesAction } from "@/lib/actions";
 import { generateAliasCandidate, validateAliasFormat, ALIAS_MAX } from "@/lib/alias";
@@ -11,12 +11,8 @@ import { aliasEmoji } from "@/lib/format";
 export function JoinForm({ initialAlias }: { initialAlias?: string }) {
   const [state, formAction, pending] = useActionState(joinGameAction, { ok: true });
   const router = useRouter();
-  const [alias, setAlias] = useState(initialAlias ?? "");
+  const [alias, setAlias] = useState(() => initialAlias || generateAliasCandidate());
   const [isShuffling, startShuffle] = useTransition();
-
-  useEffect(() => {
-    if (!alias) setAlias(generateAliasCandidate());
-  }, [alias]);
 
   const localError = alias ? validateAliasFormat(alias) : null;
 
@@ -31,7 +27,7 @@ export function JoinForm({ initialAlias }: { initialAlias?: string }) {
 
   if (state.ok && state.message) {
     return (
-      <div className="surface animate-pop p-6 text-center">
+      <div className="animate-pop py-2 text-center">
         <p className="text-4xl" aria-hidden="true">
           🎉🎄
         </p>
@@ -71,8 +67,8 @@ export function JoinForm({ initialAlias }: { initialAlias?: string }) {
   }
 
   return (
-    <form action={formAction} className="surface p-5 sm:p-6">
-      <div className="grid gap-4 sm:grid-cols-2">
+    <form action={formAction} className="p-0.5 sm:p-1">
+      <div className="grid gap-3 sm:grid-cols-2 sm:gap-4">
         <div className="sm:col-span-2 rounded-2xl border border-lime-400/25 bg-lime-400/6 p-3">
           <div className="flex flex-wrap items-end justify-between gap-2">
             <label className="field-label" htmlFor="alias">
@@ -100,7 +96,7 @@ export function JoinForm({ initialAlias }: { initialAlias?: string }) {
               value={alias}
               onChange={(event) => setAlias(event.target.value)}
               maxLength={ALIAS_MAX}
-              className="input font-semibold"
+              className="input min-w-0 flex-1 font-semibold text-[16px] sm:text-[14px]"
               placeholder="Например, Мандариновый Бэклог"
               autoComplete="off"
               spellCheck={false}
@@ -167,7 +163,7 @@ export function JoinForm({ initialAlias }: { initialAlias?: string }) {
       {!state.ok && state.message ? <p className="mt-3 text-xs text-berry-400">{state.message}</p> : null}
 
       <div className="mt-4">
-        <button type="submit" className="btn-primary" disabled={pending || Boolean(localError)}>
+        <button type="submit" className="btn-primary w-full" disabled={pending || Boolean(localError)}>
           {pending ? "Создаём игровой профиль…" : "Присоединиться к «Ёлке аналитиков»"}
         </button>
       </div>

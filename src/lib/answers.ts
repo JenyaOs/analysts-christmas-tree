@@ -61,7 +61,7 @@ export const PHASE_LABELS: Record<TaskPhase, string> = {
   closed: "Приём ответов закрыт",
 };
 
-/** Дата открытия по московскому календарю (00:00 МСК). */
+/** Дата и время открытия задания (граница суток по московскому календарю). */
 export function openingMoment(task: { publishAt: string }): Date {
   return new Date(task.publishAt);
 }

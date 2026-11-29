@@ -75,7 +75,7 @@ export default async function ModerationPage({
       ) : (
         <div className="space-y-3">
           {rows.map((row) => (
-            <article key={row.id} className="surface p-4 sm:p-5">
+            <article key={row.id} className="surface p-3.5 sm:p-5">
               <header className="flex flex-wrap items-start justify-between gap-2">
                 <div>
                   <p className="text-[10px] uppercase tracking-[0.12em] text-lime-300/70">
@@ -95,11 +95,11 @@ export default async function ModerationPage({
                 <SummaryList items={row.items} dense />
               </div>
 
-              <form action={moderateSubmissionAction} className="mt-3 flex flex-wrap items-center gap-2">
+              <form action={moderateSubmissionAction} className="mt-3 grid grid-cols-2 gap-1.5 sm:flex sm:flex-wrap sm:items-center sm:gap-2">
                 <input type="hidden" name="submissionId" value={row.id} />
                 <input
                   name="note"
-                  className="input !w-auto flex-1 !py-1.5 !text-[11px]"
+                  className="input col-span-2 !w-auto flex-1 !py-1.5 !text-[11px] sm:col-span-1"
                   placeholder="Комментарий модератора (необязательно)"
                 />
                 <button type="submit" name="decision" value="approve" className="btn-primary !px-3 !py-1.5 !text-[11px]">

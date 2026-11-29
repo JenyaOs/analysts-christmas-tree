@@ -8,7 +8,7 @@ import { likes, participantPrivate, participants, submissions, taskFields, tasks
 import type { Answers } from "@/db/schema";
 import { getTaskById, isOrganizer, ORGANIZER_COOKIE, PARTICIPANT_COOKIE, getCurrentParticipant } from "./game";
 import { getTaskPhase, validateAnswers, type GameField } from "./answers";
-import { formatDateTime } from "./format";
+import { formatDate, formatDateTime } from "./format";
 import { ensureSeeded } from "./seed";
 import { generateAccessCode, isValidAccessCodeShape, normalizeAccessCode } from "./access";
 import { generateAliasCandidate, normalizeAlias, validateAliasFormat } from "./alias";
@@ -273,7 +273,7 @@ export async function submitAnswerAction(_prev: ActionState, formData: FormData)
       ok: false,
       message:
         phase === "upcoming"
-          ? `Задание откроется ${formatDateTime(task.publishAt)} по московскому времени. До этого момента приём ответов закрыт.`
+          ? `Задание откроется ${formatDate(task.publishAt)}. До этого момента приём ответов закрыт.`
           : "Приём ответов по этому заданию уже закрыт.",
     };
   }

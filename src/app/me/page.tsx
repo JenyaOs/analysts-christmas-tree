@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { aliasEmoji, formatDateTime } from "@/lib/format";
+import { aliasEmoji, formatDate, formatDateTime } from "@/lib/format";
 import {
   getAliasSuggestions,
   getAllTasks,
@@ -14,7 +14,6 @@ import { ActionForm } from "@/components/ActionForm";
 import { AuthPanel } from "@/components/AuthPanel";
 import { AccessCode } from "@/components/AccessCode";
 import { AliasEditor } from "@/components/AliasEditor";
-import { Countdown } from "@/components/Countdown";
 
 export const dynamic = "force-dynamic";
 
@@ -106,7 +105,7 @@ export default async function ProfilePage() {
   return (
     <div className="space-y-4">
       {/* Профиль */}
-      <header className="surface-glass flex flex-wrap items-center justify-between gap-4 p-5 sm:p-6">
+      <header className="surface-glass flex flex-wrap items-center justify-between gap-3 p-4 sm:gap-4 sm:p-6">
         <div className="flex items-center gap-4">
           <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-lime-400/30 bg-lime-400/10 text-2xl">
             {aliasEmoji(participant.alias)}
@@ -132,14 +131,14 @@ export default async function ProfilePage() {
         </div>
       </header>
 
-      <div className="grid items-start gap-4 lg:grid-cols-[1.55fr_1fr]">
+      <div className="grid items-start gap-3 sm:gap-4 lg:grid-cols-[1.55fr_1fr]">
         {/* Задания */}
-        <section className="surface p-4 sm:p-5">
-          <div className="flex flex-wrap items-end justify-between gap-2">
+        <section className="surface p-3.5 sm:p-5">
+          <div className="flex flex-col gap-1 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between sm:gap-2">
             <div>
               <h2 className="section-title">Мои задания</h2>
               <p className="mt-1 text-[11px] text-cream-100/45">
-                {openCount} открыто сейчас · формы доступны только участникам · открытие в 00:00 МСК
+                {openCount} открыто сейчас · формы доступны только участникам · открытие по календарю
               </p>
             </div>
             <Link href="/tasks" className="text-[11px] text-lime-300 link-underline">
@@ -187,7 +186,7 @@ export default async function ProfilePage() {
                           </span>
                           {status ? <span className={status.className}>{status.label}</span> : null}
                           {locked ? (
-                            <Countdown target={task.publishAt} compact label="через" className="!text-[10px]" />
+                            <span className="chip chip-muted !text-[9px]">🔒 {formatDate(task.publishAt)}</span>
                           ) : phase === "open" ? (
                             <span className="chip !text-[9px]">{answeredTaskIds.has(task.id) ? "изменить" : "ответить"}</span>
                           ) : (

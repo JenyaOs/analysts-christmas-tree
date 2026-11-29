@@ -63,7 +63,7 @@ export default async function HomePage() {
               </span>
             </h1>
             <p className="mt-3 max-w-md text-sm leading-relaxed text-cream-100/65">
-              Общая новогодняя ёлка сообщества: каждая принятая работа участника добавляет игрушку, каждый лайк делает её
+              Общая новогодняя ёлка сообщества: каждая выполненное задание участника добавляет игрушку, каждый лайк делает её
               больше и ярче.
             </p>
 
@@ -112,9 +112,8 @@ export default async function HomePage() {
               {[
                 { label: "участников", value: stats.participants },
                 { label: "игрушек", value: stats.ornaments },
-                { label: "симпатий", value: stats.likes },
-                { label: "заданий", value: stats.tasks },
-              ].map((item) => (
+                { label: "лайков", value: stats.likes },
+               ].map((item) => (
                 <div key={item.label} className="stat-tile">
                   <dd className="font-display text-xl font-bold leading-none text-cream-100">{formatNumber(item.value)}</dd>
                   <dt className="mt-1 text-[9px] uppercase tracking-[0.1em] text-cream-100/40">{item.label}</dt>

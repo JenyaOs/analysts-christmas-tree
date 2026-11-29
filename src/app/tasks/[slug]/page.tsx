@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTaskPhase, PHASE_LABELS } from "@/lib/answers";
-import { formatDateTime, formatNumber } from "@/lib/format";
+import { formatDate, formatDeadline, formatNumber } from "@/lib/format";
 import {
   getAllTasks,
   getApprovedFeed,
@@ -11,7 +11,6 @@ import {
 } from "@/lib/game";
 import { AnswerCard } from "@/components/AnswerCard";
 import { TaskForm } from "@/components/TaskForm";
-import { Countdown } from "@/components/Countdown";
 import { ParticipantGate } from "@/components/ParticipantGate";
 
 export const dynamic = "force-dynamic";
@@ -73,7 +72,7 @@ export default async function TaskPage({ params }: { params: Promise<{ slug: str
         </div>
       </div>
 
-      <header className="surface relative overflow-hidden p-5 sm:p-7">
+      <header className="surface relative overflow-hidden p-4 sm:p-7">
         <div className="absolute -right-16 -top-16 h-56 w-56 rounded-full bg-lime-400/10 blur-3xl" aria-hidden="true" />
         <div className="relative">
           <div className="flex flex-wrap items-center gap-2">
@@ -87,7 +86,7 @@ export default async function TaskPage({ params }: { params: Promise<{ slug: str
           <p className="eyebrow mt-4">Задание № {task.number} · {task.tool}</p>
           <h1 className="display-title mt-2 text-[clamp(1.9rem,4.4vw,3.1rem)]">{task.title}</h1>
           <p className="mt-2 text-xs text-cream-100/50">
-            {task.weekTitle} · {task.dateLabel} · приём ответов до {formatDateTime(task.closesAt)}
+            {task.weekTitle} · {task.dateLabel} · приём ответов до {formatDeadline(task.closesAt)}
           </p>
 
           {phase === "upcoming" ? (
@@ -100,14 +99,13 @@ export default async function TaskPage({ params }: { params: Promise<{ slug: str
                   Задание заблокировано до даты открытия
                 </p>
                 <p className="mt-0.5 text-xs text-cream-100/65">
-                  Откроется {formatDateTime(task.publishAt)} — ровно в 00:00 МСК.
+                  Откроется {formatDate(task.publishAt)}
                 </p>
               </div>
-              <Countdown target={task.publishAt} className="ml-auto" />
             </div>
           ) : null}
 
-          <div className="mt-4 grid gap-3 text-sm leading-relaxed text-cream-100/75 md:grid-cols-2">
+          <div className="mt-3 grid gap-2.5 text-[13px] leading-relaxed text-cream-100/75 sm:mt-4 sm:gap-3 sm:text-sm md:grid-cols-2">
             {task.description.split("\n\n").map((paragraph) => (
               <p key={paragraph}>{paragraph}</p>
             ))}
@@ -130,8 +128,8 @@ export default async function TaskPage({ params }: { params: Promise<{ slug: str
         </div>
       </header>
 
-      <div className="grid items-start gap-5 lg:grid-cols-[1.6fr_1fr]">
-        <div className="space-y-5">
+      <div className="grid items-start gap-4 sm:gap-5 lg:grid-cols-[1.6fr_1fr]">
+        <div className="space-y-4 sm:space-y-5">
           <TaskForm
             task={task}
             initialAnswers={mySubmission?.answers ?? null}

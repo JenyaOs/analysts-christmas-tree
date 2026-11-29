@@ -1,7 +1,6 @@
 import Link from "next/link";
-import { formatDateTime } from "@/lib/format";
+import { formatDate, formatDeadline } from "@/lib/format";
 import { getTaskPhase, PHASE_LABELS, type GameTask, type TaskPhase } from "@/lib/answers";
-import { Countdown } from "./Countdown";
 
 const PHASE_STYLES: Record<TaskPhase, string> = {
   draft: "chip chip-muted",
@@ -37,7 +36,7 @@ export function TaskCard({
         <span className="flex items-center gap-1.5 font-display text-2xl font-bold text-lime-300/80">
           {String(task.number).padStart(2, "0")}
           {phase === "upcoming" ? (
-            <span className="text-sm" aria-label="Задание заблокировано до даты открытия" title="Заблокировано до 00:00 МСК даты открытия">
+            <span className="text-sm" aria-label="Задание заблокировано до даты открытия" title="Заблокировано до даты открытия">
               🔒
             </span>
           ) : null}
@@ -64,9 +63,9 @@ export function TaskCard({
       <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-4 text-[11px] text-cream-100/50">
         <span>{task.points} баллов активности</span>
         {phase === "upcoming" ? (
-          <Countdown target={task.publishAt} label="откроется" compact />
+          <span className="text-cream-100/45">🔒 откроется {formatDate(task.publishAt)}</span>
         ) : (
-          <span className="text-cream-100/35">до {formatDateTime(task.closesAt)}</span>
+          <span className="text-cream-100/35">до {formatDeadline(task.closesAt)}</span>
         )}
       </div>
     </Link>

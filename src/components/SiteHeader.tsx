@@ -39,33 +39,35 @@ export async function SiteHeader() {
   const links = participant ? MEMBER_LINKS : PUBLIC_LINKS;
 
   return (
-    <header className="sticky top-0 z-40 border-b border-cream-100/8 bg-pine-950/70 backdrop-blur-2xl">
-      <div className="mx-auto flex max-w-[1400px] flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5 sm:px-6">
+    <header className="sticky top-0 z-40 border-b border-cream-100/8 bg-pine-950/80 backdrop-blur-2xl">
+      <div className="mx-auto flex max-w-[1400px] items-center gap-x-3 gap-y-2 px-3 py-2 sm:px-6 sm:py-2.5 max-sm:flex-wrap">
         <Link href="/" className="flex shrink-0 items-center gap-2.5">
           <TreeMark className="h-8 w-8" />
           <span className="leading-tight">
-            <span className="block text-[15px] font-bold tracking-tight text-cream-100">Ёлка аналитиков</span>
-            <span className="block text-[9px] font-semibold uppercase tracking-[0.18em] text-lime-300/60">
+            <span className="block text-[14px] font-bold tracking-tight text-cream-100 sm:text-[15px]">
+              Ёлка аналитиков
+            </span>
+            <span className="block text-[8px] font-semibold uppercase tracking-[0.16em] text-lime-300/60 sm:text-[9px] sm:tracking-[0.18em]">
               S7 · analysts community
             </span>
           </span>
         </Link>
 
-        <div className="order-3 w-full overflow-hidden sm:order-2 sm:w-auto sm:flex-1">
+        <div className="order-3 -mx-3 w-[calc(100%+1.5rem)] overflow-x-auto px-3 pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:order-2 sm:mx-0 sm:w-auto sm:flex-1 sm:overflow-visible sm:px-0">
           <NavLinks links={links} />
         </div>
 
-        <div className="order-2 ml-auto flex items-center gap-2 sm:order-3">
+        <div className="order-2 ml-auto flex shrink-0 items-center gap-2 sm:order-3">
           {participant ? (
             <Link
               href="/me"
               className="flex items-center gap-2 rounded-full border border-lime-400/30 bg-lime-400/10 px-3 py-1.5 text-[11px] font-semibold text-lime-300 transition hover:border-lime-400/60"
             >
               <span aria-hidden="true">{aliasEmoji(participant.alias)}</span>
-              <span className="max-w-[9rem] truncate">{participant.alias}</span>
+              <span className="max-w-[6.5rem] truncate sm:max-w-[9rem]">{participant.alias}</span>
             </Link>
           ) : (
-            <Link href="/me" className="btn-primary !px-4 !py-2 !text-xs">
+            <Link href="/me" className="btn-primary !px-3.5 !py-2 !text-[11px] sm:!px-4 sm:!text-xs">
               Войти в игру
             </Link>
           )}
@@ -78,7 +80,7 @@ export async function SiteHeader() {
 export function SiteFooter() {
   return (
     <footer className="mt-15 border-t border-cream-100/8 bg-pine-950/60">
-      <div className="mx-auto grid max-w-[1400px] gap-8 px-4 py-10 sm:px-6 md:grid-cols-[1.4fr_1fr_1fr]">
+      <div className="mx-auto grid max-w-[1400px] gap-6 px-4 py-8 sm:gap-8 sm:px-6 sm:py-10 md:grid-cols-[1.4fr_1fr_1fr]">
         <div>
           <div className="flex items-center gap-2.5">
             <TreeMark className="h-8 w-8" />
@@ -137,7 +139,7 @@ export function SiteFooter() {
           </ul>
         </div>
       </div>
-      <div className="border-t border-cream-100/8 py-4 text-center text-[11px] text-cream-100/30">
+      <div className="border-t border-cream-100/8 px-4 py-4 text-center text-[10px] leading-relaxed text-cream-100/30 sm:text-[11px]">
         «Чем больше мы делимся, тем ярче наша общая ёлка!» · Комьюнити аналитиков S7
       </div>
     </footer>

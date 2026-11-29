@@ -184,13 +184,12 @@ function stopMusic(): void {
 }
 
 export function MusicToggle() {
-  const [playing, setPlaying] = useState(false);
+  const [playing, setPlaying] = useState(() => Boolean(engine && engine.ctx.state === "running" && !engine.stopped));
   const [hint, setHint] = useState(true);
   const mounted = useRef(true);
 
   useEffect(() => {
     mounted.current = true;
-    if (engine && engine.ctx.state === "running" && !engine.stopped) setPlaying(true);
     return () => {
       mounted.current = false;
     };
@@ -208,9 +207,9 @@ export function MusicToggle() {
   }
 
   return (
-    <div className="fixed bottom-4 right-4 z-40 flex flex-col items-end gap-2">
+    <div className="fixed bottom-3 right-3 z-40 flex flex-col items-end gap-2 sm:bottom-4 sm:right-4">
       {hint ? (
-        <div className="animate-rise max-w-[13rem] rounded-2xl border border-lime-400/30 bg-pine-900/95 px-3 py-2 text-[11px] leading-relaxed text-cream-100/75 shadow-lg backdrop-blur">
+        <div className="animate-rise max-w-[11rem] rounded-2xl border border-lime-400/30 bg-pine-900/95 px-3 py-2 text-[10px] leading-relaxed text-cream-100/75 shadow-lg backdrop-blur sm:max-w-[13rem] sm:text-[11px]">
           <span className="text-lime-300">🎶 Новогоднее настроение</span> — включи фоновую музыку.
           <span className="mt-1 block text-cream-100/40">Звук синтезируется в браузере.</span>
         </div>

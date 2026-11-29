@@ -21,6 +21,7 @@
   --font-display: "Inter Tight", "SF Pro Display", "Segoe UI", system-ui, sans-serif;
 
   --radius-4xl: 2rem;
+  --breakpoint-xs: 25rem;
 }
 
 @layer base {
@@ -31,10 +32,21 @@
   html {
     scroll-behavior: smooth;
     color-scheme: dark;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  @media (max-width: 640px) {
+    input,
+    textarea,
+    select {
+      font-size: 16px;
+    }
   }
 
   body {
     min-height: 100svh;
+    overflow-x: hidden;
+    padding-bottom: env(safe-area-inset-bottom);
     background-color: var(--color-pine-950);
     color: var(--color-cream-100);
     font-feature-settings: "cv02", "cv03", "cv04", "ss01";

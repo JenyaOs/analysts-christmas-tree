@@ -13,6 +13,7 @@ export const ORGANIZER_COOKIE = "elka_organizer";
 export type Participant = {
   id: number;
   alias: string;
+  accessCode: string | null;
   privateName: string | null;
   privateEmail: string | null;
   privateContact: string | null;
@@ -27,6 +28,7 @@ function mapParticipant(row: typeof participants.$inferSelect, priv?: PrivateRow
   return {
     id: row.id,
     alias: row.alias,
+    accessCode: priv?.accessCode ?? null,
     privateName: priv?.privateName ?? null,
     privateEmail: priv?.privateEmail ?? null,
     privateContact: priv?.privateContact ?? null,
@@ -215,6 +217,24 @@ export async function getMySubmission(taskId: number, participantId: number) {
   };
 }
 
+/** Свободные псевдонимы для формы участника (первый — предлагаемый по умолчанию). */
+export async function getAliasSuggestions(count = 3): Promise<string[]> {
+  await ensureSeeded();
+  const { generateAliasCandidate } = await import("./alias");
+  const result: string[] = [];
+  for (let attempt = 0; attempt < 40 && result.length < count; attempt += 1) {
+    const candidate = generateAliasCandidate();
+    if (result.includes(candidate)) continue;
+    const taken = await db
+      .select({ id: participants.id })
+      .from(participants)
+      .where(sql`lower(${participants.alias}) = ${candidate.toLowerCase()}`)
+      .limit(1);
+    if (taken.length === 0) result.push(candidate);
+  }
+  return result;
+}
+
 export async function getGameStats() {
   await ensureSeeded();
   const [participantCount] = await db.select({ value: count() }).from(participants);
@@ -238,20 +258,32 @@ export async function getGameStats() {
   };
 }
 
-export type LeaderboardRow = {
+export type CombinedLeaderboardRow = {
   participantId: number;
   alias: string;
-  value: number;
-  submissionCount?: number;
+  points: number;
+  likes: number;
+  total: number;
+  submissionCount: number;
 };
 
-export async function getActivityLeaderboard(limit = 12): Promise<LeaderboardRow[]> {
+/**
+ * Общий рейтинг игры: баллы за принятые задания + полученные лайки.
+ * Считается одним запросом, поэтому позиции всегда согласованы.
+ */
+export async function getCombinedLeaderboard(limit = 20): Promise<CombinedLeaderboardRow[]> {
   await ensureSeeded();
+
   const rows = await db
     .select({
       participantId: participants.id,
       alias: participants.alias,
-      value: sql<number>`coalesce(sum(${tasks.points}), 0)::int`,
+      points: sql<number>`coalesce(sum(${tasks.points}), 0)::int`,
+      likes: sql<number>`coalesce((
+        select count(*) from ${likes}
+        inner join ${submissions} as liked_sub on liked_sub.id = ${likes.submissionId}
+        where liked_sub.participant_id = ${participants.id} and liked_sub.status = 'approved'
+      ), 0)::int`,
       submissionCount: sql<number>`count(${submissions.id})::int`,
     })
     .from(submissions)
@@ -259,40 +291,28 @@ export async function getActivityLeaderboard(limit = 12): Promise<LeaderboardRow
     .innerJoin(participants, eq(submissions.participantId, participants.id))
     .where(eq(submissions.status, "approved"))
     .groupBy(participants.id, participants.alias)
-    .orderBy(desc(sql`coalesce(sum(${tasks.points}), 0)`), desc(sql`count(${submissions.id})`))
+    .orderBy(
+      desc(sql`coalesce(sum(${tasks.points}), 0) + coalesce((
+        select count(*) from ${likes}
+        inner join ${submissions} as liked_sub on liked_sub.id = ${likes.submissionId}
+        where liked_sub.participant_id = ${participants.id} and liked_sub.status = 'approved'
+      ), 0)`),
+      desc(sql`count(${submissions.id})`),
+    )
     .limit(limit);
 
-  return rows.map((row) => ({
-    participantId: row.participantId,
-    alias: row.alias,
-    value: Number(row.value),
-    submissionCount: Number(row.submissionCount),
-  }));
-}
-
-export async function getAppreciationLeaderboard(limit = 12): Promise<LeaderboardRow[]> {
-  await ensureSeeded();
-  const rows = await db
-    .select({
-      participantId: participants.id,
-      alias: participants.alias,
-      value: sql<number>`count(${likes.id})::int`,
-      submissionCount: sql<number>`count(distinct ${submissions.id})::int`,
-    })
-    .from(likes)
-    .innerJoin(submissions, eq(likes.submissionId, submissions.id))
-    .innerJoin(participants, eq(submissions.participantId, participants.id))
-    .where(eq(submissions.status, "approved"))
-    .groupBy(participants.id, participants.alias)
-    .orderBy(desc(sql`count(${likes.id})`))
-    .limit(limit);
-
-  return rows.map((row) => ({
-    participantId: row.participantId,
-    alias: row.alias,
-    value: Number(row.value),
-    submissionCount: Number(row.submissionCount),
-  }));
+  return rows.map((row) => {
+    const points = Number(row.points ?? 0);
+    const likeCount = Number(row.likes ?? 0);
+    return {
+      participantId: row.participantId,
+      alias: row.alias,
+      points,
+      likes: likeCount,
+      total: points + likeCount,
+      submissionCount: Number(row.submissionCount ?? 0),
+    };
+  });
 }
 
 export async function getParticipantOverview(participantId: number) {

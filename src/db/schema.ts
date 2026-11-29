@@ -58,6 +58,8 @@ export const participantPrivate = pgTable("participant_private", {
   privateEmail: text("private_email"),
   privateContact: text("private_contact"),
   team: text("team"),
+  /** Нормализованный код доступа для повторной авторизации (без дефисов, верхний регистр). */
+  accessCode: text("access_code").unique(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

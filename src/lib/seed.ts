@@ -6,6 +6,7 @@ import type { Answers } from "@/db/schema";
 
 const SEED_VERSION = "elka-2026-v2";
 const CALENDAR_SYNC_KEY = "calendar_sync_msk_midnight";
+const ACCESS_CODE_SYNC_KEY = "access_codes_v1";
 
 type DemoAnswer = { taskNumber: number; answers: Answers };
 
@@ -456,10 +457,11 @@ async function runSeed(): Promise<void> {
     await db
       .insert(participantPrivate)
       .values(
-        allParticipants.map((p) => ({
+        allParticipants.map((p, index) => ({
           participantId: participantByAlias.get(p.alias)!,
           privateName: p.name,
           privateEmail: p.email,
+          accessCode: `ELKADEMO${String(index + 1).padStart(4, "0")}`,
         })),
       )
       .onConflictDoNothing();
@@ -546,10 +548,37 @@ async function syncCalendarDates(): Promise<void> {
     .onConflictDoUpdate({ target: appSettings.key, set: { value: "done", updatedAt: new Date() } });
 }
 
+/**
+ * Выдаёт код доступа всем участникам без сохранённого кода — чтобы аккаунт
+ * можно было восстановить на другом устройстве.
+ */
+async function syncAccessCodes(): Promise<void> {
+  const rows = await db.select().from(appSettings).where(eq(appSettings.key, ACCESS_CODE_SYNC_KEY)).limit(1);
+  if (rows[0]?.value === "done") return;
+
+  const withoutCode = await db
+    .select({ participantId: participantPrivate.participantId })
+    .from(participantPrivate)
+    .where(sql`${participantPrivate.accessCode} is null`);
+
+  for (const [index, row] of withoutCode.entries()) {
+    await db
+      .update(participantPrivate)
+      .set({ accessCode: `ELKAREST${String(index + 1).padStart(4, "0")}` })
+      .where(eq(participantPrivate.participantId, row.participantId));
+  }
+
+  await db
+    .insert(appSettings)
+    .values({ key: ACCESS_CODE_SYNC_KEY, value: "done" })
+    .onConflictDoUpdate({ target: appSettings.key, set: { value: "done", updatedAt: new Date() } });
+}
+
 export async function ensureSeeded(): Promise<void> {
   if (!seedPromise) {
     seedPromise = runSeed()
       .then(syncCalendarDates)
+      .then(syncAccessCodes)
       .catch((error) => {
         seedPromise = null;
         throw error;

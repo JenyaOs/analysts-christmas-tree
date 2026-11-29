@@ -32,7 +32,7 @@ export function ParticipantGate({
             {[
               { icon: "🎯", title: "12 заданий", text: "формы и дедлайны" },
               { icon: "💬", title: "Анонимные ответы", text: "только участникам" },
-              { icon: "🏆", title: "Рейтинги", text: "активность и симпатии" },
+              { icon: "🏆", title: "Рейтинг", text: "задания + лайки" },
             ].map((item) => (
               <div key={item.title} className="rounded-xl border border-cream-100/10 bg-cream-100/4 p-3">
                 <p className="text-lg" aria-hidden="true">

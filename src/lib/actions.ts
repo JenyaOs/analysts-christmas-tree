@@ -10,6 +10,8 @@ import { getTaskById, isOrganizer, ORGANIZER_COOKIE, PARTICIPANT_COOKIE, getCurr
 import { getTaskPhase, validateAnswers, type GameField } from "./answers";
 import { formatDateTime } from "./format";
 import { ensureSeeded } from "./seed";
+import { generateAccessCode, isValidAccessCodeShape, normalizeAccessCode } from "./access";
+import { generateAliasCandidate, normalizeAlias, validateAliasFormat } from "./alias";
 
 const COOKIE_OPTIONS = {
   httpOnly: true,
@@ -18,55 +20,69 @@ const COOKIE_OPTIONS = {
   maxAge: 60 * 60 * 24 * 365,
 };
 
-const ALIAS_ADJECTIVES = [
-  "Мандариновый",
-  "Снежный",
-  "Праздничный",
-  "Гирляндовый",
-  "Хвойный",
-  "Мятный",
-  "Блестящий",
-  "Полярный",
-  "Сказочный",
-  "Морозный",
-  "Искристый",
-  "Ледяной",
-  "Звёздный",
-  "Уютный",
-  "Ватрушечный",
-];
-
-const ALIAS_NOUNS = [
-  "Бэклог",
-  "Аналитик",
-  "Скрам-мастер",
-  "Требователь",
-  "Сторителлер",
-  "Ресерчер",
-  "Валидатор",
-  "Снеговик",
-  "Эльф",
-  "Дедлайн",
-  "Спринт",
-  "Тестировщик",
-  "Архитектор",
-  "Медиатор",
-  "Интегратор",
-];
-
-async function generateAlias(): Promise<string> {
-  for (let attempt = 0; attempt < 40; attempt += 1) {
-    const adjective = ALIAS_ADJECTIVES[Math.floor(Math.random() * ALIAS_ADJECTIVES.length)];
-    const noun = ALIAS_NOUNS[Math.floor(Math.random() * ALIAS_NOUNS.length)];
-    const suffix = attempt < 6 ? "" : ` ${Math.floor(Math.random() * 90) + 10}`;
-    const candidate = `${adjective} ${noun}${suffix}`;
-    const existing = await db.select({ id: participants.id }).from(participants).where(eq(participants.alias, candidate)).limit(1);
-    if (existing.length === 0) return candidate;
-  }
-  return `Новогодний аналитик ${Date.now().toString().slice(-5)}`;
+async function isAliasTaken(alias: string, exceptParticipantId?: number): Promise<boolean> {
+  const rows = await db
+    .select({ id: participants.id })
+    .from(participants)
+    .where(sql`lower(${participants.alias}) = ${alias.toLowerCase()}`)
+    .limit(1);
+  if (rows.length === 0) return false;
+  return exceptParticipantId === undefined || rows[0].id !== exceptParticipantId;
 }
 
-export type ActionState = { ok: boolean; message?: string; errors?: Record<string, string> };
+/** Свободные варианты псевдонима — для подсказок в форме. */
+export async function suggestAliasesAction(count = 3): Promise<string[]> {
+  const suggestions: string[] = [];
+  for (let attempt = 0; attempt < 40 && suggestions.length < count; attempt += 1) {
+    const candidate = generateAliasCandidate();
+    if (suggestions.includes(candidate)) continue;
+    if (await isAliasTaken(candidate)) continue;
+    suggestions.push(candidate);
+  }
+  return suggestions;
+}
+
+async function resolveAlias(requested: string | null, attempt: string | null): Promise<{ alias?: string; error?: string }> {
+  const input = requested ?? attempt ?? "";
+  const alias = normalizeAlias(input);
+
+  if (!alias) {
+    // псевдоним не выбран — генерируем свободный автоматически
+    for (let index = 0; index < 40; index += 1) {
+      const candidate = generateAliasCandidate();
+      if (!(await isAliasTaken(candidate))) return { alias: candidate };
+    }
+    return { alias: `Новогодний аналитик ${Date.now().toString().slice(-5)}` };
+  }
+
+  const formatError = validateAliasFormat(alias);
+  if (formatError) return { error: formatError };
+  if (await isAliasTaken(alias)) {
+    return { error: "Такой псевдоним уже занят — выбери другой или нажми «Перегенерировать»" };
+  }
+  return { alias };
+}
+
+async function uniqueAccessCode(): Promise<string> {
+  for (let attempt = 0; attempt < 25; attempt += 1) {
+    const candidate = generateAccessCode();
+    const existing = await db
+      .select({ participantId: participantPrivate.participantId })
+      .from(participantPrivate)
+      .where(eq(participantPrivate.accessCode, candidate))
+      .limit(1);
+    if (existing.length === 0) return candidate;
+  }
+  return `${generateAccessCode()}${Date.now().toString(36).toUpperCase().slice(-3)}`;
+}
+
+export type ActionState = {
+  ok: boolean;
+  message?: string;
+  errors?: Record<string, string>;
+  code?: string;
+  suggestions?: string[];
+};
 
 function str(formData: FormData, key: string): string {
   const value = formData.get(key);
@@ -89,7 +105,16 @@ export async function joinGameAction(_prev: ActionState, formData: FormData): Pr
     return { ok: false, errors: { privateEmail: "Похоже, в адресе почты опечатка" } };
   }
 
-  const alias = await generateAlias();
+  const resolved = await resolveAlias(str(formData, "alias"), null);
+  if (resolved.error || !resolved.alias) {
+    return {
+      ok: false,
+      errors: { alias: resolved.error ?? "Не удалось подобрать псевдоним" },
+      suggestions: await suggestAliasesAction(3),
+    };
+  }
+  const alias = resolved.alias;
+  const accessCode = await uniqueAccessCode();
   const [inserted] = await db
     .insert(participants)
     .values({ alias })
@@ -101,12 +126,87 @@ export async function joinGameAction(_prev: ActionState, formData: FormData): Pr
     privateEmail: privateEmail || null,
     privateContact: privateContact || null,
     team: team || null,
+    accessCode,
   });
 
   const store = await cookies();
   store.set(PARTICIPANT_COOKIE, String(inserted.id), COOKIE_OPTIONS);
   revalidatePath("/", "layout");
-  return { ok: true, message: alias };
+  return { ok: true, message: alias, code: accessCode };
+}
+
+
+export async function loginWithCodeAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  await ensureSeeded();
+  const raw = str(formData, "accessCode");
+  if (!isValidAccessCodeShape(raw)) {
+    return { ok: false, errors: { accessCode: "Код выглядит слишком коротким. Проверь его и попробуй снова." } };
+  }
+
+  const normalized = normalizeAccessCode(raw);
+  const rows = await db
+    .select({ participantId: participantPrivate.participantId, alias: participants.alias })
+    .from(participantPrivate)
+    .innerJoin(participants, eq(participants.id, participantPrivate.participantId))
+    .where(eq(participantPrivate.accessCode, normalized))
+    .limit(1);
+
+  if (rows.length === 0) {
+    return {
+      ok: false,
+      errors: { accessCode: "Код не найден. Проверь раскладку или попроси организатора восстановить код." },
+    };
+  }
+
+  const store = await cookies();
+  store.set(PARTICIPANT_COOKIE, String(rows[0].participantId), COOKIE_OPTIONS);
+  revalidatePath("/", "layout");
+  return { ok: true, message: rows[0].alias };
+}
+
+export async function rotateAccessCodeAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const current = await getCurrentParticipant();
+  if (!current) return { ok: false, message: "Сначала войди в игру" };
+  void formData;
+
+  const accessCode = await uniqueAccessCode();
+  await db
+    .insert(participantPrivate)
+    .values({ participantId: current.id, accessCode, privateName: current.privateName ?? null })
+    .onConflictDoUpdate({
+      target: participantPrivate.participantId,
+      set: { accessCode, updatedAt: new Date() },
+    });
+
+  revalidatePath("/me");
+  return { ok: true, message: "Новый код доступа создан. Сохрани его — старый больше не действует." };
+}
+
+export async function updateAliasAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const current = await getCurrentParticipant();
+  if (!current) return { ok: false, message: "Сначала войди в игру" };
+
+  const alias = normalizeAlias(str(formData, "alias"));
+  const formatError = validateAliasFormat(alias);
+  if (formatError) return { ok: false, errors: { alias: formatError } };
+  if (alias.toLowerCase() === current.alias.toLowerCase()) {
+    return { ok: true, message: "Псевдоним не изменился" };
+  }
+  if (await isAliasTaken(alias, current.id)) {
+    return {
+      ok: false,
+      errors: { alias: "Такой псевдоним уже занят — попробуй другой" },
+      suggestions: await suggestAliasesAction(3),
+    };
+  }
+
+  await db.update(participants).set({ alias }).where(eq(participants.id, current.id));
+  revalidatePath("/me");
+  revalidatePath("/feed");
+  revalidatePath("/tree");
+  revalidatePath("/ratings");
+  revalidatePath("/", "layout");
+  return { ok: true, message: `Готово! Новый псевдоним — «${alias}»` };
 }
 
 export async function updatePrivateProfileAction(_prev: ActionState, formData: FormData): Promise<ActionState> {

@@ -1,16 +1,19 @@
 import Link from "next/link";
 import { aliasEmoji, formatDateTime } from "@/lib/format";
 import {
+  getAliasSuggestions,
   getAllTasks,
-  getActivityLeaderboard,
-  getAppreciationLeaderboard,
+  getCombinedLeaderboard,
   getCurrentParticipant,
   getParticipantOverview,
 } from "@/lib/game";
 import { getTaskPhase } from "@/lib/answers";
-import { updatePrivateProfileAction, leaveGameAction } from "@/lib/actions";
+import { formatAccessCode } from "@/lib/access";
+import { updatePrivateProfileAction, leaveGameAction, rotateAccessCodeAction } from "@/lib/actions";
 import { ActionForm } from "@/components/ActionForm";
-import { JoinForm } from "@/components/JoinForm";
+import { AuthPanel } from "@/components/AuthPanel";
+import { AccessCode } from "@/components/AccessCode";
+import { AliasEditor } from "@/components/AliasEditor";
 import { Countdown } from "@/components/Countdown";
 
 export const dynamic = "force-dynamic";
@@ -25,6 +28,7 @@ export default async function ProfilePage() {
   const participant = await getCurrentParticipant();
 
   if (!participant) {
+    const aliasSuggestions = await getAliasSuggestions(1);
     return (
       <div className="mx-auto max-w-5xl space-y-5">
         <header className="surface-glass relative overflow-hidden p-6 sm:p-8">
@@ -44,7 +48,7 @@ export default async function ProfilePage() {
         </header>
 
         <div className="grid items-start gap-4 lg:grid-cols-[1.4fr_1fr]">
-          <JoinForm />
+          <AuthPanel initialAlias={aliasSuggestions[0]} />
           <aside className="space-y-3">
             <div className="surface p-4">
               <h2 className="eyebrow">Что открывает профиль</h2>
@@ -52,7 +56,8 @@ export default async function ProfilePage() {
                 <li>· каталог 12 заданий и формы ответов;</li>
                 <li>· анонимные ответы других участников и лайки;</li>
                 <li>· рейтинги активности и симпатий;</li>
-                <li>· личные достижения и игрушки на ёлке.</li>
+                <li>· личные достижения и игрушки на ёлке;</li>
+                <li>· код доступа для повторного входа на любом устройстве.</li>
               </ul>
             </div>
             <div className="surface p-4">
@@ -60,6 +65,13 @@ export default async function ProfilePage() {
               <p className="mt-2 text-xs leading-relaxed text-cream-100/55">
                 Публичный профиль — только псевдоним. Реальные имена и контакты хранятся отдельно и доступны только
                 уполномоченным организаторам.
+              </p>
+            </div>
+            <div className="surface p-4">
+              <h2 className="eyebrow">Возвращение в игру</h2>
+              <p className="mt-2 text-[11px] leading-relaxed text-cream-100/55">
+                Уже участвовал(а) раньше? Войди по коду доступа — профиль, ответы и баллы восстановятся. Cookies можно
+                очищать: аккаунт хранится на сервере.
               </p>
             </div>
             <Link href="/" className="surface flex items-center justify-between p-4 text-xs text-cream-100/65 hover:border-lime-400/40">
@@ -72,15 +84,17 @@ export default async function ProfilePage() {
     );
   }
 
-  const [overview, tasks, activity, appreciation] = await Promise.all([
+  const [overview, tasks, leaderboard] = await Promise.all([
     getParticipantOverview(participant.id),
     getAllTasks(),
-    getActivityLeaderboard(100),
-    getAppreciationLeaderboard(100),
+    getCombinedLeaderboard(200),
   ]);
 
-  const activityRank = activity.findIndex((row) => row.participantId === participant.id);
-  const appreciationRank = appreciation.findIndex((row) => row.participantId === participant.id);
+  const myIndex = leaderboard.findIndex((row) => row.participantId === participant.id);
+  const myRow = myIndex >= 0 ? leaderboard[myIndex] : null;
+  const pointsFromTasks = overview.submissions
+    .filter((row) => row.status === "approved")
+    .reduce((sum, row) => sum + row.points, 0);
   const answeredTaskIds = new Set(overview.submissions.map((row) => row.taskId));
   const openCount = tasks.filter((task) => getTaskPhase(task) === "open").length;
   const weeks = [1, 2, 3, 4].map((week) => ({
@@ -105,9 +119,9 @@ export default async function ProfilePage() {
         </div>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           {[
-            { label: "баллы активности", value: overview.activityPoints, color: "text-lime-300" },
-            { label: "симпатии", value: overview.likesReceived, color: "text-berry-400" },
-            { label: "лайков поставил", value: overview.likesGiven, color: "text-gold-300" },
+            { label: "общий итог", value: myRow?.total ?? pointsFromTasks + overview.likesReceived, color: "text-lime-300" },
+            { label: "место в рейтинге", value: myIndex >= 0 ? myIndex + 1 : "—", color: "text-gold-300" },
+            { label: "лайки на ответах", value: overview.likesReceived, color: "text-berry-400" },
             { label: "заданий сдано", value: overview.submissions.length, color: "text-cream-100" },
           ].map((stat) => (
             <div key={stat.label} className="stat-tile min-w-[5.5rem]">
@@ -124,9 +138,14 @@ export default async function ProfilePage() {
           <div className="flex flex-wrap items-end justify-between gap-2">
             <div>
               <h2 className="section-title">Мои задания</h2>
-              
+              <p className="mt-1 text-[11px] text-cream-100/45">
+                {openCount} открыто сейчас · формы доступны только участникам · открытие в 00:00 МСК
+              </p>
             </div>
-           </div>
+            <Link href="/tasks" className="text-[11px] text-lime-300 link-underline">
+              Весь каталог →
+            </Link>
+          </div>
 
           <div className="mt-4 space-y-4">
             {weeks.map((week) => (
@@ -189,8 +208,7 @@ export default async function ProfilePage() {
             <div className="flex items-center justify-between">
               <h2 className="eyebrow">Мои ответы</h2>
               <span className="text-[10px] text-cream-100/35">
-                активность: {activityRank >= 0 ? `#${activityRank + 1}` : "—"} · симпатии:{" "}
-                {appreciationRank >= 0 ? `#${appreciationRank + 1}` : "—"}
+                общий рейтинг: {myIndex >= 0 ? `#${myIndex + 1}` : "—"}
               </span>
             </div>
             {overview.submissions.length === 0 ? (
@@ -257,6 +275,30 @@ export default async function ProfilePage() {
                   </div>
                 ))}
               </div>
+            </ActionForm>
+          </div>
+
+          <AliasEditor currentAlias={participant.alias} />
+
+          <div className="surface p-4">
+            <h2 className="eyebrow">Код доступа</h2>
+            <p className="mt-1 text-[10px] leading-relaxed text-cream-100/40">
+              Хранится на сервере и не публикуется. Нужен, чтобы вернуться в профиль на другом устройстве.
+            </p>
+            <div className="mt-2">
+              <AccessCode code={formatAccessCode(participant.accessCode)} compact />
+            </div>
+            <ActionForm
+              action={rotateAccessCodeAction}
+              submitLabel="Создать новый код"
+              className="mt-2.5"
+              compact
+              buttonClassName="btn-ghost !px-3 !py-1.5 !text-[11px]"
+              successColor="gold"
+            >
+              <p className="text-[10px] leading-relaxed text-cream-100/40">
+                Если код мог попасть к другим — создай новый: старый перестанет работать.
+              </p>
             </ActionForm>
           </div>
 

@@ -1,4 +1,5 @@
 import { formatDate } from "@/lib/format";
+import { formatAccessCode } from "@/lib/access";
 import { getPrivateParticipants, isOrganizer } from "@/lib/game";
 import { AdminGate, AdminNav } from "@/components/AdminNav";
 
@@ -27,8 +28,8 @@ export default async function AdminParticipantsPage() {
         <h1 className="section-title mt-2">Приватные данные участников</h1>
         <p className="mt-1 max-w-2xl text-xs text-cream-100/55">
           Эти данные не публикуются в игре и доступны только уполномоченным организаторам — для связи по итогам игры,
-          награждению и статистике. Публичный игровой профиль (псевдоним) хранится отдельно. Не передавай контакты третьим
-          лицам.
+          награждению и статистике. Публичный игровой профиль (псевдоним) хранится отдельно. Код доступа выдаётся
+          участнику для повторного входа: передавай его только самому участнику.
         </p>
       </header>
 
@@ -41,6 +42,7 @@ export default async function AdminParticipantsPage() {
               <th className="px-3 py-2.5">Почта</th>
               <th className="px-3 py-2.5">Мессенджер</th>
               <th className="px-3 py-2.5">Команда</th>
+              <th className="px-3 py-2.5">Код доступа</th>
               <th className="px-3 py-2.5">Ответов</th>
               <th className="px-3 py-2.5">В игре с</th>
             </tr>
@@ -54,6 +56,11 @@ export default async function AdminParticipantsPage() {
                 <td className="px-3 py-2.5 text-cream-100/60">{row.privateContact ?? "—"}</td>
                 <td className="px-3 py-2.5 text-cream-100/60">{row.team ?? "—"}</td>
                 <td className="px-3 py-2.5">
+                  <code className="rounded-md border border-lime-400/25 bg-pine-950/60 px-1.5 py-0.5 font-mono text-[10px] text-lime-300">
+                    {formatAccessCode(row.accessCode)}
+                  </code>
+                </td>
+                <td className="px-3 py-2.5">
                   <span className="chip">{row.approvedCount}</span>
                 </td>
                 <td className="px-3 py-2.5 text-cream-100/40">{formatDate(row.createdAt)}</td>
@@ -61,7 +68,7 @@ export default async function AdminParticipantsPage() {
             ))}
             {rows.length === 0 ? (
               <tr>
-                <td colSpan={7} className="px-3 py-6 text-center text-cream-100/45">
+                <td colSpan={8} className="px-3 py-6 text-center text-cream-100/45">
                   Пока никто не присоединился к игре.
                 </td>
               </tr>

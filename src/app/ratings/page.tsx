@@ -1,8 +1,7 @@
 import Link from "next/link";
 import { aliasEmoji, formatNumber, plural } from "@/lib/format";
 import {
-  getActivityLeaderboard,
-  getAppreciationLeaderboard,
+  getCombinedLeaderboard,
   getCurrentParticipant,
   getGameStats,
 } from "@/lib/game";
@@ -10,37 +9,31 @@ import { ParticipantGate } from "@/components/ParticipantGate";
 
 export const dynamic = "force-dynamic";
 
-function Leaderboard({
+function CombinedLeaderboard({
   rows,
   participantId,
-  unit,
-  accent,
 }: {
-  rows: Array<{ participantId: number; alias: string; value: number; submissionCount?: number }>;
+  rows: Array<{ participantId: number; alias: string; points: number; likes: number; total: number; submissionCount: number }>;
   participantId?: number;
-  unit: string;
-  accent: "lime" | "berry";
 }) {
-  const max = rows[0]?.value ?? 1;
+  const max = rows[0]?.total ?? 1;
   return (
-    <ol className="mt-3 space-y-2">
+    <ol className="mt-3 space-y-1.5">
       {rows.map((row, index) => {
         const mine = row.participantId === participantId;
         return (
           <li
             key={row.participantId}
             className={`relative overflow-hidden rounded-xl border px-3 py-2 ${
-              mine ? "border-lime-400/50 bg-lime-400/10" : "border-cream-100/10 bg-cream-100/5"
+              mine ? "border-lime-400/50 bg-lime-400/10" : "border-cream-100/10 bg-cream-100/4"
             }`}
           >
             <div
-              className={`absolute inset-y-0 left-0 ${
-                accent === "lime" ? "bg-lime-400/10" : "bg-berry-400/10"
-              }`}
-              style={{ width: `${Math.max(6, (row.value / max) * 100)}%` }}
+              className="absolute inset-y-0 left-0 bg-gradient-to-r from-lime-400/16 via-moss-400/10 to-transparent"
+              style={{ width: `${Math.max(6, (row.total / max) * 100)}%` }}
               aria-hidden="true"
             />
-            <div className="relative flex items-center gap-3">
+            <div className="relative flex flex-wrap items-center gap-x-3 gap-y-1">
               <span
                 className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${
                   index === 0
@@ -54,12 +47,17 @@ function Leaderboard({
               >
                 {index + 1}
               </span>
-              <span className="flex-1 truncate text-xs text-cream-100/85">
+              <span className="min-w-0 flex-1 truncate text-xs text-cream-100/85">
                 {aliasEmoji(row.alias)} {row.alias}
                 {mine ? <span className="chip chip-gold ml-2">ты</span> : null}
               </span>
-              <span className={`text-xs font-semibold ${accent === "lime" ? "text-lime-300" : "text-berry-400"}`}>
-                {formatNumber(row.value)} {unit}
+              <span className="flex items-center gap-1.5 text-[10px] text-cream-100/45">
+                <span className="rounded-full bg-cream-100/8 px-1.5 py-0.5">🎯 {row.points} заданий</span>
+                <span className="rounded-full bg-berry-400/12 px-1.5 py-0.5 text-berry-400">♥ {row.likes}</span>
+              </span>
+              <span className="w-16 text-right text-xs font-bold text-lime-300">
+                {formatNumber(row.total)}
+                <span className="ml-1 text-[9px] font-medium text-cream-100/40">б.</span>
               </span>
             </div>
           </li>
@@ -67,7 +65,7 @@ function Leaderboard({
       })}
       {rows.length === 0 ? (
         <li className="rounded-xl border border-dashed border-cream-100/15 p-4 text-center text-xs text-cream-100/45">
-          Рейтинг пока пуст. Первые ответы — и здесь появятся имена.
+          Рейтинг пока пуст. Первые ответы — и здесь появятся игрушки и позиции.
         </li>
       ) : null}
     </ol>
@@ -82,16 +80,14 @@ export default async function RatingsPage() {
       <ParticipantGate
         icon="🏆"
         title="Рейтинги открыты участникам"
-        description="Активность и симпатии участников видны внутри игры. Войди в профиль, чтобы увидеть свою позицию и достижения."
+        description="Общий рейтинг участников (баллы за задания + лайки) виден внутри игры. Войди в профиль, чтобы увидеть свою позицию и достижения."
       />
     );
   }
 
-  const [activity, appreciation, stats] = await Promise.all([
-    getActivityLeaderboard(20),
-    getAppreciationLeaderboard(20),
-    getGameStats(),
-  ]);
+  const [leaderboard, stats] = await Promise.all([getCombinedLeaderboard(20), getGameStats()]);
+  const myRow = leaderboard.find((row) => row.participantId === participant.id);
+  const myRank = myRow ? leaderboard.findIndex((row) => row.participantId === participant.id) + 1 : null;
 
   return (
     <div className="space-y-7">
@@ -100,12 +96,12 @@ export default async function RatingsPage() {
           <Link href="/me" className="text-[11px] text-cream-100/45 hover:text-lime-300">
             ← Профиль участника
           </Link>
-          <span className="chip">Рейтинги и признание</span>
+          <span className="chip">Общий рейтинг</span>
         </div>
         <h1 className="display-title mt-3 text-[clamp(1.9rem,4.6vw,3rem)]">Кто делает ёлку ярче</h1>
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-cream-100/65">
-          Два индивидуальных рейтинга: активность (выполненные задания) и симпатии (лайки, полученные на ответы). В конце
-          игры подводим итоги, публикуем лучшие ответы, объявляем победителей и вручаем призы.
+          Единый рейтинг игры складывается из баллов за принятые задания и лайков, полученных на опубликованные ответы. В
+          конце игры подводим итоги, публикуем лучшие ответы, объявляем победителей и вручаем призы.
         </p>
         <div className="mt-4 flex flex-wrap gap-1.5">
           <span className="chip chip-muted">
@@ -117,39 +113,83 @@ export default async function RatingsPage() {
         </div>
       </header>
 
-      <div className="grid gap-4 md:grid-cols-2">
-        <section className="surface p-5">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="text-sm font-bold uppercase tracking-[0.12em] text-lime-300">Рейтинг активности</h2>
-            <span className="text-[10px] text-cream-100/40">баллы за задания</span>
+      <section className="grid gap-3 lg:grid-cols-[1.6fr_1fr]">
+        <div className="surface p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="section-title">Общий рейтинг</h2>
+            <div className="flex flex-wrap gap-1.5 text-[10px]">
+              <span className="chip chip-muted">🎯 баллы за задания</span>
+              <span className="chip chip-muted">♥ полученные лайки</span>
+              <span className="chip">итог = задания + лайки</span>
+            </div>
           </div>
-          <p className="mt-1 text-[11px] leading-relaxed text-cream-100/45">
-            За каждое принятое задание начисляются баллы активности. Повторная отправка ответа не добавляет баллы.
+          <p className="mt-1.5 text-[11px] leading-relaxed text-cream-100/45">
+            Каждое принятое задание приносит 10 баллов (ретроспектива №12 — 15), каждый лайк на опубликованном ответе — 1
+            балл. Оба показателя суммируются в один зачёт.
           </p>
-          <Leaderboard rows={activity} participantId={participant.id} unit="б." accent="lime" />
-        </section>
+          <CombinedLeaderboard rows={leaderboard} participantId={participant.id} />
+        </div>
 
-        <section className="surface p-5">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="text-sm font-bold uppercase tracking-[0.12em] text-berry-400">Рейтинг симпатий</h2>
-            <span className="text-[10px] text-cream-100/40">лайки на ответах</span>
+        <div className="space-y-3">
+          <div className="surface p-5">
+            <h2 className="eyebrow">Моя позиция</h2>
+            {myRow ? (
+              <>
+                <p className="mt-2 font-display text-4xl font-bold leading-none text-lime-300">
+                  {myRank}
+                  <span className="ml-1 text-sm font-medium text-cream-100/40">место</span>
+                </p>
+                <dl className="mt-3 space-y-1.5 text-xs text-cream-100/60">
+                  <div className="flex items-center justify-between">
+                    <dt>Баллы за задания</dt>
+                    <dd className="font-semibold text-cream-100">{myRow.points}</dd>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <dt>Лайки на ответах</dt>
+                    <dd className="font-semibold text-berry-400">{myRow.likes}</dd>
+                  </div>
+                  <div className="flex items-center justify-between border-t border-cream-100/10 pt-1.5">
+                    <dt className="font-semibold text-cream-100">Итог</dt>
+                    <dd className="font-bold text-lime-300">{myRow.total} б.</dd>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <dt>Принятых ответов</dt>
+                    <dd>{myRow.submissionCount}</dd>
+                  </div>
+                </dl>
+              </>
+            ) : (
+              <p className="mt-2 text-xs leading-relaxed text-cream-100/50">
+                У тебя пока нет принятых ответов. Выполни первое открытое задание — и появишься в общем рейтинге.
+              </p>
+            )}
+            <Link href="/me" className="btn-primary mt-3 !px-3 !py-1.5 !text-[11px]">
+              К моим заданиям
+            </Link>
           </div>
-          <p className="mt-1 text-[11px] leading-relaxed text-cream-100/45">
-            Баллы симпатий — это лайки, полученные на опубликованные ответы. За свой ответ проголосовать нельзя.
-          </p>
-          <Leaderboard rows={appreciation} participantId={participant.id} unit="♥" accent="berry" />
-        </section>
-      </div>
+
+          <div className="surface p-5">
+            <h2 className="eyebrow">Как считается</h2>
+            <ul className="mt-2 space-y-1.5 text-xs text-cream-100/60">
+              <li>· 10 баллов за каждое принятое задание;</li>
+              <li>· 15 баллов за итоговую ретроспективу №12;</li>
+              <li>· +1 балл за каждый лайк на опубликованном ответе;</li>
+              <li>· один участник — один ответ на задание;</li>
+              <li>· отклонённые и удалённые ответы не учитываются.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
 
       <section className="grid gap-4 md:grid-cols-3">
         {[
           {
-            title: "Как начисляются баллы",
+            title: "Формула рейтинга",
             items: [
-              "10 баллов за каждое принятое задание",
-              "15 баллов за итоговую ретроспективу №12",
-              "1 лайк = 1 балл симпатий",
-              "Один ответ на задание от участника",
+              "задания: 10 баллов за ответ (№12 — 15)",
+              "лайки: 1 балл за каждую симпатию",
+              "итог = задания + лайки",
+              "при равенстве выше тот, у кого больше ответов",
             ],
           },
           {

@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import { db } from "@/db";
 import { likes, participantPrivate, participants, submissions, taskFields, tasks } from "@/db/schema";
 import type { Answers } from "@/db/schema";
-import { summarizeAnswers, type GameField, type GameTask, type SummaryItem } from "./answers";
+import { countHiddenFields, summarizeAnswers, type GameField, type GameTask, type SummaryItem } from "./answers";
 import { toIso } from "./format";
 import { ensureSeeded } from "./seed";
 
@@ -139,6 +139,8 @@ export type FeedAnswer = {
   likedByMe: boolean;
   isMine: boolean;
   items: SummaryItem[];
+  /** Сколько полей ответа скрыто от других участников. */
+  hiddenCount: number;
 };
 
 type FeedOptions = {
@@ -198,6 +200,7 @@ export async function getApprovedFeed(options: FeedOptions = {}): Promise<FeedAn
     likedByMe: Boolean(row.likedByMe),
     isMine: participantId !== null && row.participantId === participantId,
     items: summarizeAnswers(fieldsByTask.get(row.taskId) ?? [], row.answers ?? {}),
+    hiddenCount: countHiddenFields(fieldsByTask.get(row.taskId) ?? [], row.answers ?? {}),
   }));
 }
 

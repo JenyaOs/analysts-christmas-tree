@@ -38,6 +38,17 @@ export type SeedTask = {
 // Приём ответов закрывается в 00:00 МСК после 25 декабря (26.12 00:00 MSK).
 const CLOSES_AT = "2026-12-26T00:00:00+03:00";
 
+/**
+ * Какие поля не показываются другим участникам.
+ * В заданиях с обратной связью наружу выносим только идеи, остальное — служебная аналитика.
+ */
+export const HIDDEN_FIELD_KEYS: Record<string, string[]> = {
+  "vebinary-kogo-pozovyom-v-2027": ["attended", "webinar_score", "liked", "improve", "topics", "format", "experts"],
+  "kvizy-i-kvesty-proverim-analiticheskuyu-smekalku": ["participated", "liked", "improve", "formats"],
+  "knizhnaya-polka-analitika": ["attended", "club_score", "liked", "improve", "topics", "format", "readiness"],
+  "god-v-nashej-sisteme": ["memory", "thanks", "value", "participation", "involvement", "year_score", "one_word"],
+};
+
 const WEEK_TITLES: Record<number, string> = {
   1: "Неделя 1. Загадываем желания и ищем причины",
   2: "Неделя 2. Подводим итоги и автоматизируем хлопоты",

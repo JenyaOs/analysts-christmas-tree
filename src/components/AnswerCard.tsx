@@ -36,6 +36,14 @@ export function AnswerCard({ answer, showTask = true }: { answer: FeedAnswer; sh
       </header>
       <div className="mt-3 border-t border-cream-100/10 pt-3">
         <SummaryList items={answer.items} />
+        {answer.hiddenCount > 0 ? (
+          <p className="mt-2.5 flex items-center gap-1.5 rounded-lg border border-cream-100/10 bg-cream-100/3 px-2 py-1 text-[10px] text-cream-100/40">
+            <span aria-hidden="true">🔒</span>
+            Ещё {answer.hiddenCount}{" "}
+            {answer.hiddenCount === 1 ? "поле скрыто" : answer.hiddenCount < 5 ? "поля скрыто" : "полей скрыто"} — служебные
+            ответы не публикуются
+          </p>
+        ) : null}
       </div>
     </article>
   );

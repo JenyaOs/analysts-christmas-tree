@@ -1,12 +1,13 @@
 import { eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { appSettings, likes, participantPrivate, participants, submissions, taskFields, tasks } from "@/db/schema";
-import { seedTasks } from "./seed-data";
+import { HIDDEN_FIELD_KEYS, seedTasks } from "./seed-data";
 import type { Answers } from "@/db/schema";
 
 const SEED_VERSION = "elka-2026-v2";
 const CALENDAR_SYNC_KEY = "calendar_sync_msk_midnight";
 const ACCESS_CODE_SYNC_KEY = "access_codes_v1";
+const VISIBILITY_SYNC_KEY = "field_visibility_v1";
 
 type DemoAnswer = { taskNumber: number; answers: Answers };
 
@@ -428,7 +429,7 @@ async function runSeed(): Promise<void> {
             maxCards: field.maxCards ?? 5,
             numberMin: field.numberMin ?? 1,
             numberMax: field.numberMax ?? 10,
-            publish: field.publish ?? true,
+            publish: field.publish ?? !HIDDEN_FIELD_KEYS[t.slug]?.includes(field.key),
             sortOrder: index,
           })),
         ),
@@ -574,11 +575,40 @@ async function syncAccessCodes(): Promise<void> {
     .onConflictDoUpdate({ target: appSettings.key, set: { value: "done", updatedAt: new Date() } });
 }
 
+/**
+ * Разовая синхронизация видимости полей: в заданиях с обратной связью
+ * другим участникам показываем только идеи, служебные ответы скрываем.
+ */
+async function syncFieldVisibility(): Promise<void> {
+  const rows = await db.select().from(appSettings).where(eq(appSettings.key, VISIBILITY_SYNC_KEY)).limit(1);
+  if (rows[0]?.value === "done") return;
+
+  const taskRows = await db.select({ id: tasks.id, slug: tasks.slug }).from(tasks);
+  const idBySlug = new Map(taskRows.map((row) => [row.slug, row.id]));
+
+  for (const [slug, hiddenKeys] of Object.entries(HIDDEN_FIELD_KEYS)) {
+    const taskId = idBySlug.get(slug);
+    if (!taskId) continue;
+    for (const key of hiddenKeys) {
+      await db
+        .update(taskFields)
+        .set({ publish: false })
+        .where(sql`${taskFields.taskId} = ${taskId} and ${taskFields.key} = ${key}`);
+    }
+  }
+
+  await db
+    .insert(appSettings)
+    .values({ key: VISIBILITY_SYNC_KEY, value: "done" })
+    .onConflictDoUpdate({ target: appSettings.key, set: { value: "done", updatedAt: new Date() } });
+}
+
 export async function ensureSeeded(): Promise<void> {
   if (!seedPromise) {
     seedPromise = runSeed()
       .then(syncCalendarDates)
       .then(syncAccessCodes)
+      .then(syncFieldVisibility)
       .catch((error) => {
         seedPromise = null;
         throw error;

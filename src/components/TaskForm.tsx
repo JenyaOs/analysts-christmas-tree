@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { Answers, CardValue } from "@/db/schema";
 import {
+  countHiddenFields,
   emptyAnswers,
   isFieldVisible,
   summarizeAnswers,
@@ -288,13 +289,30 @@ export function TaskForm({ task, initialAnswers, existingStatus, participantAlia
           персональных данных.
         </p>
         <div className="mt-4 max-h-[50vh] overflow-y-auto rounded-xl border border-cream-100/10 bg-pine-950/40 p-3 sm:p-4">
-          <SummaryList
-            items={summarizeAnswers(
-              task.fields.map((field) => ({ ...field, publish: true })),
-              answers,
-              false,
-            )}
-          />
+          <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.12em] text-lime-300/70">Видно другим участникам</p>
+          <SummaryList items={summarizeAnswers(task.fields, answers, false)} />
+          {countHiddenFields(task.fields, answers) > 0 ? (
+            <div className="mt-3 rounded-lg border border-cream-100/10 bg-cream-100/3 p-2.5">
+              <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-cream-100/40">
+                🔒 Скрыто от других: {countHiddenFields(task.fields, answers)}
+              </p>
+              <ul className="mt-1 flex flex-wrap gap-1">
+                {task.fields
+                  .filter((field) => !field.publish && isFieldVisible(field, answers))
+                  .map((field) => (
+                    <li
+                      key={field.key}
+                      className="rounded-full border border-cream-100/12 px-2 py-0.5 text-[10px] text-cream-100/45"
+                    >
+                      {field.label}
+                    </li>
+                  ))}
+              </ul>
+              <p className="mt-1.5 text-[10px] leading-relaxed text-cream-100/35">
+                Эти ответы нужны организаторам для аналитики и не публикуются на ёлке.
+              </p>
+            </div>
+          ) : null}
         </div>
         {serverMessage ? <p className="mt-3 text-xs text-berry-400">{serverMessage}</p> : null}
         <div className="mt-4 flex flex-wrap items-center gap-2 sm:mt-5">

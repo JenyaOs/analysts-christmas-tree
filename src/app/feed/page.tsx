@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getApprovedFeed, getAllTasks, getCurrentParticipant, getGameStats } from "@/lib/game";
 import { AnswerCard } from "@/components/AnswerCard";
+import { FeedList } from "@/components/FeedList";
 import { formatNumber } from "@/lib/format";
 import { ParticipantGate } from "@/components/ParticipantGate";
 
@@ -131,11 +132,12 @@ export default async function FeedPage({
           </Link>
         </div>
       ) : (
-        <div className="grid gap-2.5 sm:gap-3 md:grid-cols-2">
-          {feed.map((answer) => (
-            <AnswerCard key={answer.id} answer={answer} />
-          ))}
-        </div>
+        <FeedList
+          items={feed.map((answer) => ({
+            id: answer.id,
+            node: <AnswerCard answer={answer} />,
+          }))}
+        />
       )}
 
       <div className="surface p-4 text-[11px] leading-relaxed text-cream-100/50">

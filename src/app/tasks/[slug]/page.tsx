@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTaskPhase, PHASE_LABELS } from "@/lib/answers";
-import { formatDate, formatDeadline, formatNumber } from "@/lib/format";
+import { formatDate, formatDeadline, formatNumber, plural } from "@/lib/format";
 import {
   getAllTasks,
   getApprovedFeed,
@@ -15,13 +15,6 @@ import { ParticipantGate } from "@/components/ParticipantGate";
 import { TaskSwipeArea } from "@/components/TaskSwipeArea";
 
 export const dynamic = "force-dynamic";
-
-const PHASE_HINT: Record<string, string> = {
-  open: "Форма доступна до дедлайна. Ответ можно обновить до закрытия приёма.",
-  upcoming: "Задание станет доступно в дату публикации. Дедлайн уже известен.",
-  closed: "Приём ответов завершён — читай опубликованные ответы и ставь лайки.",
-  draft: "Задание готовится организаторами.",
-};
 
 export default async function TaskPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -77,7 +70,7 @@ export default async function TaskPage({ params }: { params: Promise<{ slug: str
         </div>
       </div>
 
-      <header className="surface relative overflow-hidden p-4 sm:p-7">
+      <header className="surface relative overflow-hidden p-4 sm:p-6">
         <div className="absolute -right-16 -top-16 h-56 w-56 rounded-full bg-lime-400/10 blur-3xl" aria-hidden="true" />
         <div className="relative">
           <div className="flex flex-wrap items-center gap-2">
@@ -88,47 +81,58 @@ export default async function TaskPage({ params }: { params: Promise<{ slug: str
             <span className="chip chip-muted">Неделя {task.week}</span>
             <span className="chip chip-muted">{task.points} баллов</span>
           </div>
-          <p className="eyebrow mt-4">Задание № {task.number} · {task.tool}</p>
-          <h1 className="display-title mt-2 text-[clamp(1.9rem,4.4vw,3.1rem)]">{task.title}</h1>
-          <p className="mt-2 text-xs text-cream-100/50">
-            {task.weekTitle} · {task.dateLabel} · приём ответов до {formatDeadline(task.closesAt)}
-          </p>
 
-          {phase === "upcoming" ? (
-            <div className="mt-4 flex flex-wrap items-center gap-3 rounded-2xl border border-gold-300/25 bg-gold-300/8 p-3">
-              <span className="text-2xl" aria-hidden="true">
-                🔒
-              </span>
-              <div>
-                <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-gold-300">
-                  Задание заблокировано до даты открытия
-                </p>
-                <p className="mt-0.5 text-xs text-cream-100/65">
-                  Откроется {formatDate(task.publishAt)}
-                </p>
+          <div className="mt-3 grid gap-4 md:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] md:gap-6">
+            {/* Название и описание */}
+            <div className="min-w-0">
+              <p className="eyebrow">Задание № {task.number}</p>
+              <h1 className="mt-1.5 text-[clamp(1.55rem,3.4vw,2.4rem)] font-bold leading-[1.1] tracking-[-0.02em] text-cream-100">
+                {task.title}
+              </h1>
+              <div className="mt-2 space-y-2 text-[13px] leading-relaxed text-cream-100/70 sm:text-sm">
+                {task.description.split("\n\n").map((paragraph) => (
+                  <p key={paragraph}>{paragraph}</p>
+                ))}
               </div>
             </div>
-          ) : null}
 
-          <div className="mt-3 grid gap-2.5 text-[13px] leading-relaxed text-cream-100/75 sm:mt-4 sm:gap-3 sm:text-sm md:grid-cols-2">
-            {task.description.split("\n\n").map((paragraph) => (
-              <p key={paragraph}>{paragraph}</p>
-            ))}
+            {/* Пример справа */}
+            <aside className="min-w-0 md:border-l md:border-cream-100/10 md:pl-5">
+              {task.example ? (
+                <div className="rounded-2xl border border-gold-300/25 bg-gold-300/8 p-3.5 sm:p-4">
+                  <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-gold-300">Пример</p>
+                  <p className="mt-1.5 whitespace-pre-line text-[11px] leading-relaxed text-cream-100/75 sm:text-xs">
+                    {task.example}
+                  </p>
+                </div>
+              ) : (
+                <div className="rounded-2xl border border-dashed border-cream-100/15 p-3.5 text-[11px] leading-relaxed text-cream-100/40 sm:p-4">
+                  Здесь появится пример ответа, когда организаторы его добавят.
+                </div>
+              )}
+            </aside>
           </div>
 
-          {task.example ? (
-            <div className="mt-4 rounded-2xl border border-gold-300/25 bg-gold-300/8 p-4">
-              <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-gold-300">Пример</p>
-              <p className="mt-1.5 whitespace-pre-line text-xs leading-relaxed text-cream-100/75">{task.example}</p>
+          {phase === "upcoming" ? (
+            <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-gold-300/25 bg-gold-300/8 px-3 py-2">
+              <span aria-hidden="true">🔒</span>
+              <p className="text-[11px] text-cream-100/70">
+                Задание заблокировано до даты открытия · откроется {formatDate(task.publishAt)}
+              </p>
             </div>
           ) : null}
 
-          <div className="mt-4 flex flex-wrap items-center gap-4 text-[11px] text-cream-100/45">
-            <span>{PHASE_HINT[phase]}</span>
-            <span className="hidden sm:inline">·</span>
+          {/* Мелкая статистика внизу */}
+          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-cream-100/10 pt-2.5 text-[10px] text-cream-100/40 sm:text-[11px]">
             <span>
-              {formatNumber(feed.length)} опубликованных ответов · {formatNumber(totalLikes)} симпатий
+              {formatNumber(feed.length)}{" "}
+              {plural(feed.length, "опубликованный ответ", "опубликованных ответа", "опубликованных ответов")} ·{" "}
+              {formatNumber(totalLikes)} {plural(totalLikes, "симпатия", "симпатии", "симпатий")}
             </span>
+            <span className="text-cream-100/15">|</span>
+            <span>{task.dateLabel}</span>
+            <span className="text-cream-100/15">|</span>
+            <span>приём до {formatDeadline(task.closesAt)}</span>
           </div>
         </div>
       </header>

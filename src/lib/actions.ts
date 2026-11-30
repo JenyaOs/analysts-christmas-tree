@@ -362,7 +362,13 @@ async function requireOrganizer(): Promise<void> {
 }
 
 function organizerCode(): string {
-  return process.env.ADMIN_CODE ;
+  const code = process.env.ADMIN_CODE;
+
+  if (!code) {
+    throw new Error("Переменная окружения ADMIN_CODE не задана");
+  }
+
+  return code;
 }
 
 export async function organizerLoginAction(_prev: ActionState, formData: FormData): Promise<ActionState> {

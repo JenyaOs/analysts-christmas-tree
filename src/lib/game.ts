@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import { db } from "@/db";
 import { likes, participantPrivate, participants, submissions, taskFields, tasks } from "@/db/schema";
 import type { Answers } from "@/db/schema";
-import { countHiddenFields, displayTaskTitle, getTaskPhase, summarizeAnswers, type GameField, type GameTask, type SummaryItem } from "./answers";
+import { countHiddenFields, summarizeAnswers, type GameField, type GameTask, type SummaryItem } from "./answers";
 import { toIso } from "./format";
 import { ensureSeeded } from "./seed";
 
@@ -209,14 +209,7 @@ export async function getApprovedFeed(options: FeedOptions = {}): Promise<FeedAn
     id: row.id,
     taskId: row.taskId,
     taskNumber: row.taskNumber,
-    taskTitle: displayTaskTitle({
-      number: row.taskNumber,
-      title: row.taskTitle,
-      isPublished: row.taskPublished,
-      manualState: row.taskManualState,
-      publishAt: toIso(row.taskPublishAt),
-      closesAt: toIso(row.taskClosesAt),
-    }),
+    taskTitle: row.taskTitle,
     taskSlug: row.taskSlug,
     alias: row.alias,
     createdAt: toIso(row.createdAt),

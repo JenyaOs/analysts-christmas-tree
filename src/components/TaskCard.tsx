@@ -44,7 +44,7 @@ export function TaskCard({
         </span>
       </div>
       <h3 className="mt-1.5 text-[16px] font-semibold leading-snug text-cream-100 group-hover:text-lime-300 sm:text-[17px]">
-        {locked ? "Задание появится в дату открытия" : task.title}
+        {task.title}
       </h3>
 
       <div className="mt-3 flex flex-wrap items-center gap-1.5">
@@ -56,7 +56,7 @@ export function TaskCard({
         ) : null}
         {locked ? (
           <span className="rounded-full border border-cream-100/12 bg-cream-100/5 px-2 py-0.5 text-[10px] text-cream-100/45">
-            содержание скрыто
+            детали скроются до открытия
           </span>
         ) : null}
         {/* 3. Дата открытия */}

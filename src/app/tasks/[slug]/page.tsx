@@ -65,12 +65,13 @@ export default async function TaskPage({ params }: { params: Promise<{ slug: str
               🔒
             </p>
             <p className="eyebrow mt-4">Задание № {task.number}</p>
-            <h1 className="display-title mt-2 text-[clamp(1.6rem,4vw,2.4rem)]">
-              {upcoming ? "Задание недоступно до открытия" : "Задание готовится"}
-            </h1>
+            <h1 className="display-title mt-2 text-[clamp(1.6rem,4vw,2.4rem)]">{task.title}</h1>
+            <p className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-gold-300/30 bg-gold-300/10 px-3 py-1 text-[11px] font-semibold text-gold-300">
+              🔒 {upcoming ? "Задание недоступно до открытия" : "Задание готовится"}
+            </p>
             <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-cream-100/65">
               {upcoming
-                ? `Содержание и форма откроются ${formatDate(task.publishAt)}. До этого момента задание недоступно для просмотра.`
+                ? `Описание, пример, инструмент и форма откроются ${formatDate(task.publishAt)}.`
                 : "Задание готовится организаторами и станет доступно позже."}
             </p>
 

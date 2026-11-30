@@ -362,7 +362,7 @@ async function requireOrganizer(): Promise<void> {
 }
 
 function organizerCode(): string {
-  return process.env.ADMIN_CODE || "elka2026";
+  return process.env.ADMIN_CODE ;
 }
 
 export async function organizerLoginAction(_prev: ActionState, formData: FormData): Promise<ActionState> {

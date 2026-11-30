@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getApprovedFeed, getAllTasks, getCurrentParticipant, getGameStats } from "@/lib/game";
 import { AnswerCard } from "@/components/AnswerCard";
 import { formatNumber } from "@/lib/format";
+import { displayTaskTitle, isTaskTextVisible } from "@/lib/answers";
 import { ParticipantGate } from "@/components/ParticipantGate";
 
 export const dynamic = "force-dynamic";
@@ -24,7 +25,9 @@ export default async function FeedPage({
     );
   }
 
-  const [tasks, stats] = await Promise.all([getAllTasks(), getGameStats()]);
+  const [allTasksList, stats] = await Promise.all([getAllTasks(), getGameStats()]);
+  // Фильтры показываем только по заданиям, чей текст уже открыт
+  const tasks = allTasksList.filter((item) => isTaskTextVisible(item));
   const selectedTask = taskSlug ? tasks.find((item) => item.slug === taskSlug) ?? null : null;
 
   const feed = await getApprovedFeed({
@@ -106,7 +109,7 @@ export default async function FeedPage({
         <div className="surface flex flex-wrap items-center justify-between gap-2 p-4">
           <div>
             <p className="text-[10px] uppercase tracking-[0.12em] text-lime-300/70">Задание №{selectedTask.number}</p>
-            <p className="text-sm font-semibold text-cream-100">{selectedTask.title}</p>
+            <p className="text-sm font-semibold text-cream-100">{displayTaskTitle(selectedTask)}</p>
           </div>
           <Link href={`/tasks/${selectedTask.slug}`} className="btn-ghost !py-1.5 !text-[11px]">
             Открыть задание →

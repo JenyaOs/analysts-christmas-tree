@@ -54,6 +54,17 @@ export function getTaskPhase(
   return "open";
 }
 
+/** Можно ли показывать участникам текст задания (оно уже открывалось). */
+export function isTaskTextVisible(task: { isPublished: boolean; manualState: string; publishAt: string; closesAt: string }, now: Date = new Date()): boolean {
+  const phase = getTaskPhase(task, now);
+  return phase === "open" || phase === "closed";
+}
+
+/** Заголовок для списков: у закрытых до открытия заданий текст скрыт. */
+export function displayTaskTitle(task: { number: number; title: string } & Parameters<typeof getTaskPhase>[0], now: Date = new Date()): string {
+  return isTaskTextVisible(task, now) ? task.title : `Задание №${task.number}`;
+}
+
 export const PHASE_LABELS: Record<TaskPhase, string> = {
   draft: "Черновик",
   upcoming: "Закрыто до даты",

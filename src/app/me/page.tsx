@@ -7,7 +7,7 @@ import {
   getCurrentParticipant,
   getParticipantOverview,
 } from "@/lib/game";
-import { getTaskPhase } from "@/lib/answers";
+import { displayTaskTitle, getTaskPhase } from "@/lib/answers";
 import { formatAccessCode } from "@/lib/access";
 import { updatePrivateProfileAction, leaveGameAction, rotateAccessCodeAction } from "@/lib/actions";
 import { ActionForm } from "@/components/ActionForm";
@@ -89,6 +89,13 @@ export default async function ProfilePage() {
     getCombinedLeaderboard(200),
   ]);
 
+  const displayTitleById = new Map(tasks.map((task) => [task.id, displayTaskTitle(task)]));
+  const hrefById = new Map(
+    tasks.map((task) => [
+      task.id,
+      getTaskPhase(task) === "upcoming" ? `/tasks/n/${task.number}` : `/tasks/${task.slug}`,
+    ]),
+  );
   const myIndex = leaderboard.findIndex((row) => row.participantId === participant.id);
   const myRow = myIndex >= 0 ? leaderboard[myIndex] : null;
   const pointsFromTasks = overview.submissions
@@ -167,7 +174,7 @@ export default async function ProfilePage() {
                     return (
                       <li key={task.id}>
                         <Link
-                          href={`/tasks/${task.slug}`}
+                          href={locked ? `/tasks/n/${task.number}` : `/tasks/${task.slug}`}
                           className={`group flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border px-3 py-2 transition ${
                             locked
                               ? "border-cream-100/8 bg-cream-100/2 hover:border-gold-300/30"
@@ -178,10 +185,10 @@ export default async function ProfilePage() {
                           <span className="min-w-0 flex-1">
                             <span className="flex items-center gap-1.5 text-xs font-semibold text-cream-100/90 group-hover:text-lime-300">
                               {locked ? <span aria-hidden="true">🔒</span> : null}
-                              <span className="truncate">{task.title}</span>
+                              <span className="truncate">{locked ? displayTaskTitle(task) : task.title}</span>
                             </span>
                             <span className="mt-0.5 block text-[10px] text-cream-100/35">
-                              {task.tool} · {task.dateLabel}
+                              {locked ? `содержание скрыто · откроется ${formatDate(task.publishAt)}` : `${task.tool} · ${task.dateLabel}`}
                             </span>
                           </span>
                           {status ? <span className={status.className}>{status.label}</span> : null}
@@ -225,10 +232,10 @@ export default async function ProfilePage() {
                     <li key={submission.submissionId} className="flex flex-wrap items-center gap-1.5 py-2">
                       <span className="w-5 text-[11px] font-bold text-gold-300">{submission.taskNumber}</span>
                       <Link
-                        href={`/tasks/${submission.taskSlug}`}
+                        href={hrefById.get(submission.taskId) ?? `/tasks/n/${submission.taskNumber}`}
                         className="min-w-0 flex-1 truncate text-[11px] text-cream-100/80 hover:text-lime-300"
                       >
-                        {submission.taskTitle}
+                        {displayTitleById.get(submission.taskId) ?? `Задание №${submission.taskNumber}`}
                       </Link>
                       <span className={`${status.className} !text-[9px]`}>{status.label}</span>
                       <span className="w-9 text-right text-[10px] text-berry-400">{submission.likes} ♥</span>

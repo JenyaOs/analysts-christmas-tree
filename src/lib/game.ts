@@ -1,9 +1,9 @@
-import { and, asc, count, desc, eq, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, lte, ne, sql } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { db } from "@/db";
 import { likes, participantPrivate, participants, submissions, taskFields, tasks } from "@/db/schema";
 import type { Answers } from "@/db/schema";
-import { countHiddenFields, summarizeAnswers, type GameField, type GameTask, type SummaryItem } from "./answers";
+import { countHiddenFields, displayTaskTitle, getTaskPhase, summarizeAnswers, type GameField, type GameTask, type SummaryItem } from "./answers";
 import { toIso } from "./format";
 import { ensureSeeded } from "./seed";
 
@@ -122,6 +122,11 @@ export async function getTaskBySlug(slug: string): Promise<GameTask | null> {
   return all.find((task) => task.slug === slug) ?? null;
 }
 
+export async function getTaskByNumber(number: number): Promise<GameTask | null> {
+  const all = await getAllTasks({ includeUnpublished: true });
+  return all.find((task) => task.number === number) ?? null;
+}
+
 export async function getTaskById(id: number): Promise<GameTask | null> {
   const all = await getAllTasks({ includeUnpublished: true });
   return all.find((task) => task.id === id) ?? null;
@@ -170,13 +175,25 @@ export async function getApprovedFeed(options: FeedOptions = {}): Promise<FeedAn
       taskNumber: tasks.number,
       taskTitle: tasks.title,
       taskSlug: tasks.slug,
+      taskPublished: tasks.isPublished,
+      taskManualState: tasks.manualState,
+      taskPublishAt: tasks.publishAt,
+      taskClosesAt: tasks.closesAt,
       likes: likeCount,
       likedByMe,
     })
     .from(submissions)
     .innerJoin(tasks, eq(submissions.taskId, tasks.id))
     .innerJoin(participants, eq(submissions.participantId, participants.id))
-    .where(taskId ? and(eq(submissions.status, "approved"), eq(submissions.taskId, taskId)) : eq(submissions.status, "approved"))
+    .where(
+      and(
+        eq(submissions.status, "approved"),
+        // ответы закрытых до открытия заданий не показываем никому
+        ne(tasks.manualState, "closed"),
+        lte(tasks.publishAt, new Date()),
+        taskId ? eq(submissions.taskId, taskId) : undefined,
+      ),
+    )
     .orderBy(sort === "likes" ? desc(likeCount) : desc(submissions.createdAt))
     .limit(limit);
 
@@ -192,7 +209,14 @@ export async function getApprovedFeed(options: FeedOptions = {}): Promise<FeedAn
     id: row.id,
     taskId: row.taskId,
     taskNumber: row.taskNumber,
-    taskTitle: row.taskTitle,
+    taskTitle: displayTaskTitle({
+      number: row.taskNumber,
+      title: row.taskTitle,
+      isPublished: row.taskPublished,
+      manualState: row.taskManualState,
+      publishAt: toIso(row.taskPublishAt),
+      closesAt: toIso(row.taskClosesAt),
+    }),
     taskSlug: row.taskSlug,
     alias: row.alias,
     createdAt: toIso(row.createdAt),

@@ -60,9 +60,20 @@ export function isTaskTextVisible(task: { isPublished: boolean; manualState: str
   return phase === "open" || phase === "closed";
 }
 
-/** Заголовок для списков: у закрытых до открытия заданий текст скрыт. */
-export function displayTaskTitle(task: { number: number; title: string } & Parameters<typeof getTaskPhase>[0], now: Date = new Date()): string {
-  return isTaskTextVisible(task, now) ? task.title : `Задание №${task.number}`;
+/**
+ * Название задания видно всегда — даже до открытия.
+ * Детали (описание, пример, инструмент, форма, ответы) скрываются отдельно.
+ */
+export function displayTaskTitle(task: { number: number; title: string } & Parameters<typeof getTaskPhase>[0]): string {
+  return task.title || `Задание №${task.number}`;
+}
+
+/** Виден ли инструмент задания (скрыт до открытия). */
+export function isTaskToolVisible(
+  task: { isPublished: boolean; manualState: string; publishAt: string; closesAt: string },
+  now: Date = new Date(),
+): boolean {
+  return isTaskTextVisible(task, now);
 }
 
 export const PHASE_LABELS: Record<TaskPhase, string> = {

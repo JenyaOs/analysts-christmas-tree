@@ -110,7 +110,7 @@ export default async function HomePage() {
               {[
                 { label: "участников", value: stats.participants },
                 { label: "игрушек", value: stats.ornaments },
-                { label: "симпатий", value: stats.likes },
+                { label: "лайков", value: stats.likes },
                 { label: "заданий", value: stats.tasks },
               ].map((item) => (
                 <div key={item.label} className="stat-tile">
@@ -129,7 +129,7 @@ export default async function HomePage() {
         <div className="relative flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-t border-cream-100/10 px-3.5 py-2.5 text-[10px] text-cream-100/50 sm:px-6 sm:py-3 sm:text-[11px]">
           <span>
             {formatNumber(stats.ornaments)}{" "}
-            {plural(stats.ornaments, "игрушка", "игрушки", "игрушек")} · {formatNumber(stats.likes)} симпатий ·{" "}
+            {plural(stats.ornaments, "игрушка", "игрушки", "игрушек")} · {formatNumber(stats.likes)} лайков ·{" "}
             {formatNumber(stats.pending)} на модерации
           </span>
           {nextTask ? (
@@ -156,7 +156,7 @@ export default async function HomePage() {
           {
             icon: "📏",
             title: "Размер игрушки",
-            text: "Зависит от количества лайков: чем больше симпатий у ответа, тем крупнее шар.",
+            text: "Зависит от количества лайков: чем больше лайков у ответа, тем крупнее шар.",
           },
           {
             icon: "💡",

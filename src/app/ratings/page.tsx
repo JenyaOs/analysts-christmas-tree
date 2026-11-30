@@ -108,7 +108,7 @@ export default async function RatingsPage() {
             {stats.participants} {plural(stats.participants, "участник", "участника", "участников")}
           </span>
           <span className="chip chip-muted">{stats.ornaments} игрушек</span>
-          <span className="chip chip-muted">{stats.likes} симпатий</span>
+          <span className="chip chip-muted">{stats.likes} лайков</span>
           <span className="chip chip-gold">Финал: 28–31 декабря</span>
         </div>
       </header>
@@ -187,7 +187,7 @@ export default async function RatingsPage() {
             title: "Формула рейтинга",
             items: [
               "задания: 10 баллов за ответ (№12 — 15)",
-              "лайки: 1 балл за каждую симпатию",
+              "лайки: 1 балл за каждый лайк",
               "итог = задания + лайки",
               "при равенстве выше тот, у кого больше ответов",
             ],

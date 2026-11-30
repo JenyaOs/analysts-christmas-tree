@@ -1,72 +1,79 @@
 import Link from "next/link";
-import { formatDate, formatDeadline } from "@/lib/format";
-import { getTaskPhase, PHASE_LABELS, type GameTask, type TaskPhase } from "@/lib/answers";
+import { formatDate } from "@/lib/format";
+import { getTaskPhase, type GameTask } from "@/lib/answers";
 
-const PHASE_STYLES: Record<TaskPhase, string> = {
-  draft: "chip chip-muted",
-  upcoming: "chip chip-muted",
-  open: "chip",
-  closed: "chip chip-gold",
+type CardStatus = "new" | "pending" | "approved" | "rejected";
+
+const STATUS_META: Record<CardStatus, { label: string; className: string; icon: string }> = {
+  new: { label: "Новое задание", className: "chip", icon: "✨" },
+  pending: { label: "На модерации", className: "chip chip-gold", icon: "⏳" },
+  approved: { label: "Опубликовано", className: "chip !border-moss-400/50 !bg-moss-400/15 !text-moss-400", icon: "✓" },
+  rejected: { label: "На модерации", className: "chip chip-muted", icon: "⏳" },
 };
 
-const STATUS_STYLES: Record<string, { label: string; className: string }> = {
-  pending: { label: "На модерации", className: "chip chip-gold" },
-  approved: { label: "Опубликовано", className: "chip" },
-  rejected: { label: "Нужно исправить", className: "chip !border-berry-400/40 !bg-berry-400/10 !text-berry-400" },
-};
+function cardStatus(phase: string, submissionStatus?: string | null): CardStatus {
+  if (submissionStatus === "pending" || submissionStatus === "rejected") return "pending";
+  if (submissionStatus === "approved") return "approved";
+  return "new";
+}
 
 export function TaskCard({
   task,
   submissionStatus,
-  showWeek = true,
 }: {
   task: GameTask;
   submissionStatus?: string | null;
-  showWeek?: boolean;
 }) {
   const phase = getTaskPhase(task);
-  const status = submissionStatus ? STATUS_STYLES[submissionStatus] : null;
+  const status = STATUS_META[cardStatus(phase, submissionStatus)];
+  const locked = phase === "upcoming";
+  const closed = phase === "closed";
 
   return (
     <Link
       href={`/tasks/${task.slug}`}
-      className="surface group flex h-full flex-col p-5 transition hover:border-lime-400/40 hover:shadow-[0_26px_60px_-38px_rgba(168,224,99,0.55)]"
+      className="surface group flex h-full flex-col p-4 transition hover:border-lime-400/40 hover:shadow-[0_26px_60px_-38px_rgba(168,224,99,0.55)] sm:p-5"
     >
+      {/* 1. Название */}
       <div className="flex items-start justify-between gap-2">
-        <span className="flex items-center gap-1.5 font-display text-2xl font-bold text-lime-300/80">
-          {String(task.number).padStart(2, "0")}
-          {phase === "upcoming" ? (
-            <span className="text-sm" aria-label="Задание заблокировано до даты открытия" title="Заблокировано до даты открытия">
-              🔒
-            </span>
-          ) : null}
+        <p className="font-display text-xs font-bold text-lime-300/70">№{task.number}</p>
+        {/* 4. Статус */}
+        <span className={status.className}>
+          <span aria-hidden="true">{status.icon}</span>
+          {status.label}
         </span>
-        <div className="flex flex-wrap justify-end gap-1.5">
-          {status ? <span className={status.className}>{status.label}</span> : null}
-          <span className={PHASE_STYLES[phase]}>{PHASE_LABELS[phase]}</span>
-        </div>
       </div>
-
-      <h3 className="mt-2 text-[17px] font-semibold leading-snug text-cream-100 group-hover:text-lime-300">
-        {task.title}
+      <h3 className="mt-1.5 text-[16px] font-semibold leading-snug text-cream-100 group-hover:text-lime-300 sm:text-[17px]">
+        {locked ? "Задание появится в дату открытия" : task.title}
       </h3>
 
-      {showWeek && task.weekTitle ? (
-        <p className="mt-2 text-[10px] uppercase tracking-[0.1em] text-cream-100/40">{task.weekTitle}</p>
-      ) : null}
-
-      <div className="mt-3 flex flex-wrap gap-1.5">
-        {task.tool ? <span className="chip chip-gold !normal-case !tracking-normal">{task.tool}</span> : null}
-        {task.dateLabel ? <span className="chip chip-muted !normal-case !tracking-normal">{task.dateLabel}</span> : null}
+      <div className="mt-3 flex flex-wrap items-center gap-1.5">
+        {/* 2. Тип / инструмент (у закрытых заданий скрыт) */}
+        {task.tool && !locked ? (
+          <span className="rounded-full border border-gold-300/30 bg-gold-300/10 px-2 py-0.5 text-[10px] font-semibold text-gold-300">
+            {task.tool}
+          </span>
+        ) : null}
+        {locked ? (
+          <span className="rounded-full border border-cream-100/12 bg-cream-100/5 px-2 py-0.5 text-[10px] text-cream-100/45">
+            содержание скрыто
+          </span>
+        ) : null}
+        {/* 3. Дата открытия */}
+        <span className="rounded-full border border-cream-100/12 bg-cream-100/5 px-2 py-0.5 text-[10px] text-cream-100/60">
+          {locked ? "🔒 " : ""}открытие {formatDate(task.publishAt)}
+        </span>
       </div>
 
-      <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-4 text-[11px] text-cream-100/50">
-        <span>{task.points} баллов активности</span>
-        {phase === "upcoming" ? (
-          <span className="text-cream-100/45">🔒 откроется {formatDate(task.publishAt)}</span>
-        ) : (
-          <span className="text-cream-100/35">до {formatDeadline(task.closesAt)}</span>
-        )}
+      {/* 5. Баллы за выполнение */}
+      <div className="mt-auto flex items-center justify-between gap-2 pt-3.5 text-[11px]">
+        <span className="inline-flex items-center gap-1 rounded-full bg-lime-400/10 px-2 py-0.5 font-bold text-lime-300">
+          +{task.points}
+          <span className="font-medium text-lime-300/70">баллов</span>
+        </span>
+        <span className="text-[10px] text-cream-100/35">
+          {closed ? "приём закрыт" : locked ? `откроется ${formatDate(task.publishAt)}` : "приём открыт"}
+        </span>
       </div>
     </Link>
   );

@@ -7,7 +7,6 @@ import { aliasEmoji, formatNumber } from "@/lib/format";
 import { LikeButton } from "./LikeButton";
 import { SummaryList } from "./SummaryList";
 import { OrnamentGlyph, taskPalette, TASK_SHAPE_NAMES } from "./ornamentShapes";
-import { markAnswerViewed } from "@/lib/viewed";
 
 export type Ornament = {
   id: number;
@@ -356,7 +355,6 @@ export function TreeScene({
 
   const openOrnament = useCallback((ornament: Ornament) => {
     setSelectedId(ornament.id);
-    markAnswerViewed(ornament.id);
   }, []);
 
   const step = useCallback(
@@ -365,7 +363,6 @@ export function TreeScene({
       const nextIndex = (selectedIndex + direction + placed.length) % placed.length;
       const next = placed[nextIndex];
       setSelectedId(next.id);
-      markAnswerViewed(next.id);
     },
     [placed, selectedIndex],
   );
@@ -445,7 +442,7 @@ export function TreeScene({
             aria-label={
               locked
                 ? "Игрушка участника — читать ответы могут только участники игры"
-                : `Ответ ${ornament.alias}, задание ${ornament.taskNumber} (${TASK_SHAPE_NAMES[ornament.taskNumber] ?? "игрушка"}), ${ornament.likes} симпатий`
+                : `Ответ ${ornament.alias}, задание ${ornament.taskNumber} (${TASK_SHAPE_NAMES[ornament.taskNumber] ?? "игрушка"}), ${ornament.likes} лайков`
             }
           >
             <span className="block transition-transform duration-300 group-hover:scale-110">
@@ -477,7 +474,7 @@ export function TreeScene({
       <div className="mt-2 hidden flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[10px] text-cream-100/45 sm:mt-3 sm:flex">
         <span>{locked ? "🔒 Ответы открываются участникам игры" : "12 форм игрушек — по одной на задание"}</span>
         <span className="hidden sm:inline">·</span>
-        <span>Размер зависит от симпатий</span>
+        <span>Размер зависит от лайков</span>
         <span className="hidden sm:inline">·</span>
         <span>{formatNumber(ornaments.length)} принятых ответов</span>
         {clipped ? (

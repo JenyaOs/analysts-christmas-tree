@@ -51,7 +51,7 @@ export function LikeButton({ submissionId, initialLikes, initialLiked, isMine = 
         <span aria-hidden="true" className={liked ? "animate-pop" : undefined}>
           {liked ? "❤️" : "🤍"}
         </span>
-        {compact ? likes : `${likes} · ${liked ? "нравится" : "симпатии"}`}
+        {compact ? likes : `${likes} · ${liked ? "нравится" : "лайков"}`}
       </button>
       {error ? <span className="max-w-[14rem] text-right text-[10px] leading-tight text-berry-400">{error}</span> : null}
     </div>

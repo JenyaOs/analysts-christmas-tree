@@ -166,10 +166,10 @@ export function TaskForm({ task, initialAnswers, existingStatus, participantAlia
             {upcoming ? "🔒" : "🔔"}
           </p>
           <p className="mt-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-gold-300">
-            {upcoming ? "Задание закрыто до даты открытия" : "Приём ответов завершён"}
+            {upcoming ? "Задание недоступно до открытия" : "Приём ответов завершён"}
           </p>
           <h3 className="mt-1 text-lg font-semibold text-cream-100">
-            {upcoming ? "Форма откроется в дату публикации" : "Ответы больше не принимаются"}
+            {upcoming ? `Содержание откроется ${formatDate(task.publishAt)}` : "Ответы больше не принимаются"}
           </h3>
           <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-cream-100/60">
             {upcoming

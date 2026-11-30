@@ -55,12 +55,7 @@ export default async function TasksPage({
         node: (
           <div className="grid gap-2.5 sm:grid-cols-2 sm:gap-3 lg:grid-cols-3">
             {weekTasks.map((task) => (
-              <TaskCard
-                key={task.id}
-                task={task}
-                submissionStatus={statusByTask.get(task.id) ?? null}
-                showWeek={false}
-              />
+              <TaskCard key={task.id} task={task} submissionStatus={statusByTask.get(task.id) ?? null} />
             ))}
           </div>
         ),

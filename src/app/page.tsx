@@ -48,9 +48,8 @@ export default async function HomePage() {
         <div className="grid-hero relative gap-2 p-3.5 sm:gap-5 sm:p-6">
           <div className="animate-rise">
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="chip chip-gold">30 ноября — 25 декабря 2026</span>
-              <span className="chip">12 заданий</span>
               <span className="chip chip-muted">Комьюнити аналитиков S7</span>
+              <span className="chip chip-gold">30 ноября — 25 декабря 2026</span> 
             </div>
             <h1 className="display-title mt-3 sm:mt-4">
               Ёлка
@@ -187,10 +186,10 @@ export default async function HomePage() {
           </p>
           <div className="mt-3 grid gap-2 xs:grid-cols-2 sm:mt-4 sm:grid-cols-2">
             {[
-              { href: "/tasks", icon: "🎯", title: "Задания", text: "12 форм с аналитическими инструментами" },
+              { href: "/tasks", icon: "🎯", title: "Задания", text: "12 новогодних заданий" },
               { href: "/feed", icon: "💬", title: "Ответы", text: "анонимная лента и лайки" },
               { href: "/ratings", icon: "🏆", title: "Рейтинг", text: "общий зачёт: задания + лайки" },
-              { href: "/me", icon: "🎁", title: "Профиль", text: "псевдоним, баллы, достижения" },
+              { href: "/me", icon: "🎁", title: "Профиль", text: "доп. информация, баллы, достижения" },
             ].map((card) => (
               <Link
                 key={card.href}

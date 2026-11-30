@@ -262,7 +262,6 @@ export default async function ProfilePage() {
               <div className="space-y-2">
                 {[
                   { name: "privateName", label: "Имя и фамилия", value: participant.privateName, type: "text" },
-                  { name: "privateEmail", label: "Рабочая почта", value: participant.privateEmail, type: "email" },
                   { name: "privateContact", label: "Мессенджер", value: participant.privateContact, type: "text" },
                   { name: "team", label: "Команда", value: participant.team, type: "text" },
                 ].map((field) => (

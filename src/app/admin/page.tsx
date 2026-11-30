@@ -26,7 +26,10 @@ export default async function AdminPage() {
             Код организатора
           </label>
           <input id="code" name="code" type="password" className="input mt-1.5" placeholder="Введите код" required />
-        
+          <p className="field-hint mt-2">
+            Код задаётся переменной окружения <code className="text-lime-300">ADMIN_CODE</code>. В демо-режиме
+            используется <code className="text-gold-300">elka2026</code>.
+          </p>
         </ActionForm>
       </div>
     );

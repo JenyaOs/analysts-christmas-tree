@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { getApprovedFeed, getAllTasks, getCurrentParticipant, getGameStats } from "@/lib/game";
 import { AnswerCard } from "@/components/AnswerCard";
-import { FeedList } from "@/components/FeedList";
 import { formatNumber } from "@/lib/format";
 import { ParticipantGate } from "@/components/ParticipantGate";
 
@@ -34,6 +33,8 @@ export default async function FeedPage({
     limit: 60,
     sort: sort === "likes" ? "likes" : "new",
   });
+  const sortedFeed = sort === "old" ? [...feed].reverse() : feed;
+  const sortKey = sort === "likes" || sort === "old" ? sort : "date";
 
   return (
     <div className="space-y-6">
@@ -58,21 +59,13 @@ export default async function FeedPage({
           </div>
           <div className="surface px-3 py-2">
             <p className="font-display text-lg font-bold text-berry-400">{formatNumber(stats.likes)}</p>
-            <p className="text-[9px] uppercase tracking-[0.1em] text-cream-100/40">симпатий</p>
+            <p className="text-[9px] uppercase tracking-[0.1em] text-cream-100/40">лайков</p>
           </div>
         </div>
       </header>
 
       <div className="surface flex flex-col gap-2 p-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:p-3">
         <div className="-mx-0.5 flex gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] sm:flex-wrap sm:overflow-visible [&::-webkit-scrollbar]:hidden">
-          <Link
-            href={`/feed?sort=${sort}`}
-            className={`rounded-full border px-2.5 py-1 text-[11px] ${
-              !selectedTask ? "border-lime-400 bg-lime-400/15 text-lime-300" : "border-cream-100/15 text-cream-100/60"
-            }`}
-          >
-            Все задания
-          </Link>
           {tasks.map((item) => (
             <Link
               key={item.id}
@@ -89,14 +82,16 @@ export default async function FeedPage({
         </div>
         <div className="flex gap-1.5 sm:ml-auto">
           {[
-            { key: "new", label: "Сначала новые" },
-            { key: "likes", label: "Популярные" },
+            { key: "date", label: "По дате ↓", title: "Сначала новые ответы", href: "new" },
+            { key: "old", label: "По дате ↑", title: "Сначала ранние ответы", href: "old" },
+            { key: "likes", label: "По лайкам", title: "Сначала популярные", href: "likes" },
           ].map((option) => (
             <Link
               key={option.key}
-              href={`/feed?sort=${option.key}${selectedTask ? `&task=${selectedTask.slug}` : ""}`}
+              href={`/feed?sort=${option.href}${selectedTask ? `&task=${selectedTask.slug}` : ""}`}
+              title={option.title}
               className={`rounded-full border px-2.5 py-1 text-[11px] ${
-                sort === option.key
+                sortKey === option.key
                   ? "border-gold-300 bg-gold-300/15 text-gold-300"
                   : "border-cream-100/15 text-cream-100/60 hover:border-gold-300/50"
               }`}
@@ -132,12 +127,11 @@ export default async function FeedPage({
           </Link>
         </div>
       ) : (
-        <FeedList
-          items={feed.map((answer) => ({
-            id: answer.id,
-            node: <AnswerCard answer={answer} />,
-          }))}
-        />
+        <div className="grid gap-2.5 sm:gap-3 md:grid-cols-2">
+          {sortedFeed.map((answer) => (
+            <AnswerCard key={answer.id} answer={answer} />
+          ))}
+        </div>
       )}
 
       <div className="surface p-4 text-[11px] leading-relaxed text-cream-100/50">

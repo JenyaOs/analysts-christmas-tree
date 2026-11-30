@@ -44,6 +44,77 @@ export default async function TaskPage({ params }: { params: Promise<{ slug: str
   const index = allTasks.findIndex((item) => item.id === task.id);
   const previous = allTasks[index - 1];
   const next = allTasks[index + 1];
+
+  // До даты открытия задание полностью недоступно: не показываем ни описание,
+  // ни пример, ни форму, ни ответы участников.
+  if (phase === "upcoming" || phase === "draft") {
+    const upcoming = phase === "upcoming";
+    return (
+      <div className="mx-auto max-w-xl">
+        <div className="surface-glass relative overflow-hidden p-6 text-center sm:p-8">
+          <div
+            className="tree-aurora pointer-events-none absolute -top-24 left-1/2 h-64 w-64 -translate-x-1/2 rounded-full"
+            aria-hidden="true"
+          />
+          <div className="relative">
+            <p className="text-5xl" aria-hidden="true">
+              🔒
+            </p>
+            <p className="eyebrow mt-4">Задание № {task.number}</p>
+            <h1 className="display-title mt-2 text-[clamp(1.6rem,4vw,2.4rem)]">
+              {upcoming ? "Задание недоступно до открытия" : "Задание готовится"}
+            </h1>
+            <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-cream-100/65">
+              {upcoming
+                ? `Содержание и форма откроются ${formatDate(task.publishAt)}. До этого момента задание недоступно для просмотра.`
+                : "Задание готовится организаторами и станет доступно позже."}
+            </p>
+
+            {upcoming ? (
+              <div className="mx-auto mt-4 grid max-w-sm grid-cols-2 gap-2 text-left">
+                <div className="rounded-xl border border-cream-100/10 bg-cream-100/4 p-2.5">
+                  <p className="text-[9px] uppercase tracking-[0.1em] text-cream-100/40">открытие</p>
+                  <p className="mt-0.5 text-[11px] font-semibold text-lime-300">{formatDate(task.publishAt)}</p>
+                </div>
+                <div className="rounded-xl border border-cream-100/10 bg-cream-100/4 p-2.5">
+                  <p className="text-[9px] uppercase tracking-[0.1em] text-cream-100/40">баллы</p>
+                  <p className="mt-0.5 text-[11px] font-semibold text-cream-100">+{task.points}</p>
+                </div>
+              </div>
+            ) : null}
+
+            <div className="mt-5 flex flex-wrap justify-center gap-2">
+              <Link href="/tasks" className="btn-primary">
+                Все задания
+              </Link>
+              <Link href="/" className="btn-ghost">
+                К ёлке
+              </Link>
+            </div>
+          </div>
+        </div>
+
+        {previous || next ? (
+          <div className="mt-3 flex items-center justify-between gap-2 text-[11px] text-cream-100/45">
+            {previous ? (
+              <Link href={`/tasks/${previous.slug}`} className="hover:text-lime-300">
+                ← №{previous.number}
+              </Link>
+            ) : (
+              <span />
+            )}
+            {next ? (
+              <Link href={`/tasks/${next.slug}`} className="hover:text-lime-300">
+                №{next.number} →
+              </Link>
+            ) : (
+              <span />
+            )}
+          </div>
+        ) : null}
+      </div>
+    );
+  }
   const totalLikes = feed.reduce((sum, answer) => sum + answer.likes, 0);
 
   return (
@@ -113,21 +184,12 @@ export default async function TaskPage({ params }: { params: Promise<{ slug: str
             </aside>
           </div>
 
-          {phase === "upcoming" ? (
-            <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-gold-300/25 bg-gold-300/8 px-3 py-2">
-              <span aria-hidden="true">🔒</span>
-              <p className="text-[11px] text-cream-100/70">
-                Задание заблокировано до даты открытия · откроется {formatDate(task.publishAt)}
-              </p>
-            </div>
-          ) : null}
-
           {/* Мелкая статистика внизу */}
           <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-cream-100/10 pt-2.5 text-[10px] text-cream-100/40 sm:text-[11px]">
             <span>
               {formatNumber(feed.length)}{" "}
               {plural(feed.length, "опубликованный ответ", "опубликованных ответа", "опубликованных ответов")} ·{" "}
-              {formatNumber(totalLikes)} {plural(totalLikes, "симпатия", "симпатии", "симпатий")}
+              {formatNumber(totalLikes)} {plural(totalLikes, "лайк", "лайка", "лайков")}
             </span>
             <span className="text-cream-100/15">|</span>
             <span>{task.dateLabel}</span>
@@ -195,7 +257,7 @@ export default async function TaskPage({ params }: { params: Promise<{ slug: str
               <li>1. Заполни форму — можно по шагам.</li>
               <li>2. Проверь ответ и отправь.</li>
               <li>3. {task.moderationEnabled ? "После модерации" : "Сразу"} — игрушка на ёлке.</li>
-              <li>4. Собирай лайки: чем больше симпатий, тем ярче шар.</li>
+              <li>4. Собирай лайки: чем больше лайков, тем ярче шар.</li>
             </ol>
             <p className="mt-2 text-[10px] text-cream-100/35">🔒 Ответы публикуются под псевдонимом.</p>
           </div>

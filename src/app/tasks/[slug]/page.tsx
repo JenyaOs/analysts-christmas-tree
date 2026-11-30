@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getTaskPhase, PHASE_LABELS } from "@/lib/answers";
+import { displayTaskTitle, getTaskPhase, isTaskTextVisible, PHASE_LABELS } from "@/lib/answers";
 import { formatDate, formatDeadline, formatNumber, plural } from "@/lib/format";
 import {
   getAllTasks,
@@ -44,6 +44,10 @@ export default async function TaskPage({ params }: { params: Promise<{ slug: str
   const index = allTasks.findIndex((item) => item.id === task.id);
   const previous = allTasks[index - 1];
   const next = allTasks[index + 1];
+  const neighbourTitle = (item: typeof previous) =>
+    item ? displayTaskTitle(item) : undefined;
+  const neighbourHref = (item: typeof previous) =>
+    !item ? undefined : isTaskTextVisible(item) ? `/tasks/${item.slug}` : `/tasks/n/${item.number}`;
 
   // До даты открытия задание полностью недоступно: не показываем ни описание,
   // ни пример, ни форму, ни ответы участников.
@@ -119,8 +123,8 @@ export default async function TaskPage({ params }: { params: Promise<{ slug: str
 
   return (
     <TaskSwipeArea
-      previous={previous ? { number: previous.number, slug: previous.slug, title: previous.title } : null}
-      next={next ? { number: next.number, slug: next.slug, title: next.title } : null}
+      previous={previous ? { number: previous.number, slug: neighbourHref(previous)!.replace("/tasks/", ""), title: neighbourTitle(previous)! } : null}
+      next={next ? { number: next.number, slug: next.slug, title: displayTaskTitle(next) } : null}
     >
     <div className="space-y-7 pb-16 sm:pb-0">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -324,8 +328,8 @@ export default async function TaskPage({ params }: { params: Promise<{ slug: str
                 .slice(0, 5)
                 .map((item) => (
                   <li key={item.id}>
-                    <Link href={`/tasks/${item.slug}`} className="text-cream-100/65 hover:text-lime-300">
-                      №{item.number} · {item.title}
+                    <Link href={neighbourHref(item)!} className="text-cream-100/65 hover:text-lime-300">
+                      {displayTaskTitle(item)}
                     </Link>
                   </li>
                 ))}

@@ -31,7 +31,7 @@ export function TaskCard({
 
   return (
     <Link
-      href={`/tasks/${task.slug}`}
+      href={locked ? `/tasks/n/${task.number}` : `/tasks/${task.slug}`}
       className="surface group flex h-full flex-col p-4 transition hover:border-lime-400/40 hover:shadow-[0_26px_60px_-38px_rgba(168,224,99,0.55)] sm:p-5"
     >
       {/* 1. Название */}
